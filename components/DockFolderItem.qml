@@ -81,6 +81,7 @@ Item {
   readonly property color symbolicColor: (label.plate && label.shown) ? label.ink : (root ? root.symbolicIconColor : "#ffffff")
 
   Behavior on magnifyScale {
+    enabled: !!fitem.motion && fitem.motion.hover > 0 && !(fitem.root && fitem.root.waveHover)
     NumberAnimation { duration: (fitem.motion ? fitem.motion.hover : 0); easing.type: Easing.OutQuad }
   }
 

@@ -170,6 +170,7 @@ Item {
   }
 
   Behavior on magnifyScale {
+    enabled: !!gitem.motion && gitem.motion.hover > 0 && !(gitem.root && gitem.root.waveHover)
     NumberAnimation { duration: (gitem.motion ? gitem.motion.hover : 0); easing.type: Easing.OutQuad }
   }
 

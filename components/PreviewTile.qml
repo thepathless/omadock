@@ -64,6 +64,7 @@ Item {
     return (tileArea.containsMouse && !tile.tileMenuOpen) ? root.zoomPeak : 1
   }
   Behavior on magnifyScale {
+    enabled: !!tile.motion && tile.motion.hover > 0 && !(tile.root && tile.root.waveHover)
     NumberAnimation { duration: (tile.motion ? tile.motion.hover : 0); easing.type: Easing.OutQuad }
   }
 

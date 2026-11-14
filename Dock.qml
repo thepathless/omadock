@@ -276,10 +276,9 @@ Item {
   // things centred on the row (separators, preview tiles).
   readonly property real iconCenterOffset: -root.indicatorBand / 2
 
-  // The card's own handler in dockCard-local coordinates.
-  readonly property real pointerX: cardHover.hovered
-    ? styleLogic.wavePointer(root, cardHover.point.position.x, dockCardComp.rowOffset, dockCard.width)
-    : -1e6
+  // The card's own handler, read where the wave cannot reach it, cushioned.
+  readonly property real pointerX: waveFollower.value
+  DockWaveFollower { id: waveFollower; dockRoot: root; hover: cardHover }
 
   readonly property int appsSlots: root.showAppsButton ? 1 : 0
   // Running apps that actually render an icon. Fully-minimized unpinned apps
@@ -366,6 +365,7 @@ Item {
   function popupSurface() { return styleLogic.popupSurface(root) }
   function magnifyScaleAt(homeCenter) { return styleLogic.magnifyScaleAt(root, homeCenter) }
   function waveOffsetAt(homeCenter) { return styleLogic.waveOffsetAt(root, homeCenter) }
+  function wavePointerAt(sceneX) { return styleLogic.wavePointer(root, sceneX, dockCardComp.rowOffset, dockCardComp.x) }
 
   // ------------------------------------------------- contrast
 

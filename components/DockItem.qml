@@ -118,6 +118,7 @@ Item {
   }
 
   Behavior on magnifyScale {
+    enabled: !!item.motion && item.motion.hover > 0 && !(item.root && item.root.waveHover)
     NumberAnimation { duration: (item.motion ? item.motion.hover : 0); easing.type: Easing.OutQuad }
   }
 

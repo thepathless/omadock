@@ -29,6 +29,7 @@ Item {
   }
 
   Behavior on magnifyScale {
+    enabled: !!btn.motion && btn.motion.hover > 0 && !(btn.root && btn.root.waveHover)
     NumberAnimation { duration: (btn.motion ? btn.motion.hover : 0); easing.type: Easing.OutQuad }
   }
 

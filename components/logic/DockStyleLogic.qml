@@ -7,6 +7,7 @@ import Quickshell.Services.Mpris
 import qs.Commons
 import qs.Ui
 import "../../DockModel.js" as DockModel
+import "../../DockLabels.js" as DockLabels
 
 // Logic extracted from Dock.qml: stateless functions, the dock root
 // is passed in and owns all state. Bodies are verbatim.
@@ -40,13 +41,27 @@ QtObject {
 
   // Where the pointer sits in the row's unmagnified frame, which is the frame
   // the home centres are measured in. The card grows around its centre as
-  // slots magnify, so its left edge moves out by half that growth and a fixed
-  // pointer reads that much further right - enough to put the peak a slot off
-  // the tile under the cursor.
-  function wavePointer(root, cardX, rowOffset, cardWidth) {
+  // slots magnify, so a fixed pointer reads that much further right in the
+  // card - enough to put the peak a slot off the tile under the cursor.
+  //
+  // The reading cannot depend on anything the wave moves, and the card's own
+  // local position does: the card is centred on its live width, so reading the
+  // pointer there closes pointer -> magnify -> slot widths -> card width ->
+  // card x -> pointer. DockLabels.anchoredX rounds that x to a whole pixel
+  // while the width moves continuously, so the loop has no fixed point: with
+  // the pointer resting where the wave's slope is steepest (a section
+  // boundary) the row vibrated by a pixel, and undamped it never settled at
+  // all (the dock redrew every frame and pegged a core). The pointer's
+  // position in the WINDOW is what the compositor delivered, and no dock
+  // geometry can change it, so the answer is that position minus constants:
+  // the card's resting left edge and the row's offset inside it.
+  function wavePointer(root, sceneX, rowOffset, cardLeft) {
     var rest = root.baseRowWidth + 2 * root.baseRowLeft
-    var growth = Math.max(0, cardWidth - rest)
-    return cardX - rowOffset - growth / 2
+    // A stretched card (panel, Both sides) does not move with the row.
+    var fixed = root.placement.panel || root.placement.align === "spread"
+    var window = root.dockWindowRef ? root.dockWindowRef.width : 0
+    var restLeft = fixed ? cardLeft : DockLabels.anchoredX(window, rest, 2 * root.outerGap, root.placement.align, 0)
+    return sceneX - restLeft - rowOffset
   }
 
   // The wave's window: a raised cosine over `magnifyReach` slots, carried one

@@ -49,6 +49,7 @@ Item {
   readonly property bool isSymbolic: resolvedSource.indexOf("symbolic") >= 0
 
   Behavior on magnifyScale {
+    enabled: !!ditem.motion && ditem.motion.hover > 0 && !(ditem.root && ditem.root.waveHover)
     NumberAnimation { duration: (ditem.motion ? ditem.motion.hover : 0); easing.type: Easing.OutQuad }
   }
 
