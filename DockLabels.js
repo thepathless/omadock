@@ -101,6 +101,49 @@ function tooltipNeeded(labelShown, hasWindows, hasStateHint, shortened) {
   return !!(hasWindows || hasStateHint || shortened)
 }
 
+// The width a tooltip's caption block may take: the window preview's own
+// width. A long name or status line then wraps inside the preview's column
+// while the plate keeps that shape and grows in height only, instead of
+// stretching to the line's single-line width and being cut by the surface.
+// `spaceOf(n)` is Style.space. WindowCardStack takes its frame from here, so
+// the caption and the preview it sits above cannot disagree.
+function tooltipCaptionWidth(spaceOf) { return spaceOf(240) }
+
+// A caption that must not stretch its plate: the lines it takes inside
+// maxWidth, broken at spaces, and a single word wider than the line broken
+// inside itself. Nothing is dropped and no ellipsis is added, so a wrapped
+// name is shown whole. `measure(text)` returns the painted width in the
+// caption's own font. The text comes back with the breaks in it (explicit
+// newlines) and `width` is the widest line: one owner for the block's lines,
+// the height a plate gives them and the width it keeps.
+function wrapText(text, maxWidth, measure) {
+  var full = String(text == null ? "" : text).replace(/\s+/g, " ").trim()
+  var limit = Math.max(1, Number(maxWidth) || 1)
+  if (full === "") return { lines: [], text: "", width: 0 }
+  var lines = []
+  var line = ""
+  var words = full.split(" ")
+  for (var i = 0; i < words.length; i++) {
+    var word = words[i]
+    var candidate = line === "" ? word : line + " " + word
+    if (measure(candidate) <= limit) { line = candidate; continue }
+    if (line !== "") { lines.push(line); line = "" }
+    if (measure(word) <= limit) { line = word; continue }
+    var chars = word.split("")
+    var piece = ""
+    for (var k = 0; k < chars.length; k++) {
+      var next = piece + chars[k]
+      if (piece !== "" && measure(next) > limit) { lines.push(piece); piece = chars[k] }
+      else piece = next
+    }
+    line = piece
+  }
+  if (line !== "") lines.push(line)
+  var width = 0
+  for (var j = 0; j < lines.length; j++) width = Math.max(width, measure(lines[j]))
+  return { lines: lines, text: lines.join("\n"), width: width }
+}
+
 // The dock's per-slot label widths: { slot: { owner, width, before } },
 // where before is the part of width that sits ahead of the slot's own icon
 // (a mirrored label, a side-indicator column). A clear (width 0) only
