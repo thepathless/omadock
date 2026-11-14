@@ -19,7 +19,6 @@ Text {
   property real maxWidth: 0
 
   property var block: ({ lines: [], text: "", width: 0 })
-  readonly property int wrappedLines: caption.block.lines.length
 
   // Implied by the property writes, not a binding: measuring writes text into
   // the metrics the measurement reads, so a binding on it would re-enter.

@@ -25,6 +25,11 @@ var LABEL_EFFECTS = ["none", "glow", "outline"]
 var LABEL_MAX_WIDTH_MIN = 80
 var LABEL_MAX_WIDTH_MAX = 240
 var LABEL_MAX_WIDTH_DEFAULT = 140
+// The window preview's frame, which every tooltip caption keeps: the plate's
+// one width. Its own number, not the label-name maximum it happens to equal
+// (that clamp only bounds the `labelMaxWidth` setting), so the plate width has
+// one source and a change to either cannot be read as the other's.
+var TOOLTIP_FRAME_WIDTH = 240
 var MAX_LABEL_NAMES = 200
 var MAX_LABEL_NAME = 40
 var MAX_LABEL_APP_ID = 128
@@ -107,7 +112,7 @@ function tooltipNeeded(labelShown, hasWindows, hasStateHint, shortened) {
 // stretching to the line's single-line width and being cut by the surface.
 // `spaceOf(n)` is Style.space. WindowCardStack takes its frame from here, so
 // the caption and the preview it sits above cannot disagree.
-function tooltipCaptionWidth(spaceOf) { return spaceOf(240) }
+function tooltipCaptionWidth(spaceOf) { return spaceOf(TOOLTIP_FRAME_WIDTH) }
 
 // A caption that must not stretch its plate: the lines it takes inside
 // maxWidth, broken at spaces, and a single word wider than the line broken
