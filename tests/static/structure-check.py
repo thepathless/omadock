@@ -73,6 +73,7 @@ SHELL_CEILINGS = {
     "tests/live/layout.sh": 115,
     "tests/live/label-metrics.sh": 110,
     "tests/live/headless.sh": 93,
+    "tests/live/uinput-pointer.sh": 146,
     "tests/live/config-fuzz.sh": 84,
     "tests/live/presets-support.sh": 28,
     "tests/live/common.sh": 24,
