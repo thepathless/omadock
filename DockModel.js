@@ -16,7 +16,7 @@ var IGNORED_TOKENS = {
   "tool": true, "tools": true, "utility": true, "utilities": true, "viewer": true, "player": true,
   "manager": true, "editor": true, "helper": true, "agent": true, "stable": true, "beta": true,
   "video": true, "audio": true, "chat": true, "files": true, "file": true, "media": true,
-  "dev": true, "nightly": true, "canary": true, "release": true, "community": true
+  "dev": true, "nightly": true, "canary": true, "release": true, "community": true, "jetbrains": true
 };
 
 function stripDesktop(id) {
@@ -918,7 +918,7 @@ function entryFor(appRows, appId) {
   var want = cliAppId(appId)
   if (!want || !appRows) return null
   var wantLower = want.toLowerCase()
-  // 1. Exact ID match, else 2. the entry claiming this window class as StartupWMClass
+  // 1. Exact ID match, else 2. the entry claiming this class as StartupWMClass
   for (var i = 0, claimed = null; i < appRows.length; i++) {
     var entry = (appRows[i] && appRows[i].entry) ? appRows[i].entry : appRows[i]
     if (!entry) continue
