@@ -15,7 +15,7 @@
 <br />
 
 <p align="center">
-  <img src="assets/preview-desktop.png" alt="OmaDock v4.14.0: the macOS glass row with the Dock's own callout above the magnified YouTube Music icon, and the Windows taskbar strip beneath it" width="880" style="border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.4);" />
+  <img src="assets/preview-desktop.png" alt="OmaDock v4.15.0: the macOS glass row with the Dock's own callout above the magnified YouTube Music icon, and the Windows taskbar strip beneath it" width="880" style="border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.4);" />
 </p>
 
 <p align="center">
@@ -46,11 +46,11 @@ Crafted in the spirit of **Omakase (おまかせ)**: wave magnification, live wi
 
 ### Release status
 
-> **This page documents `main`.** [v4.14.0](https://github.com/thepathless/omadock/releases/tag/v4.14.0) ships everything described below, with the four contributions — pin matching, the unpin fix, the scratchpad and the native Apps shortcut — in the changelog. The release carries 321 Node + 154 Python unit tests.
+> **This page documents `main`.** [v4.15.0](https://github.com/thepathless/omadock/releases/tag/v4.15.0) ships everything described below, with the five contributions — StartupWMClass resolution, JetBrains identity, the app grid's icons, hide delay/reveal area and the icon-index cache — in the changelog. The release carries 339 Node + 169 Python unit tests.
 
 ### Architecture & Recognition
 
-The `v4.14.0` tree is backed by 321 Node.js unit tests, 154 Python checks, and seventeen sandboxed live Wayland integration suites. The v4.13.2 tag carries 300 Node + 149 Python. OmaDock's atomic asynchronous configuration gate (`CappedFileView.qml` and `tests/unit/test_capped_gate.py`) was independently selected for the **[XERJ Corpus Hub](https://github.com/xerj-org/xerj)** as a verified open-source reference implementation for AI coding agents.
+The `v4.15.0` tree is backed by 339 Node.js unit tests, 169 Python checks, and seventeen sandboxed live Wayland integration suites. The v4.14.0 tag carries 321 Node + 154 Python. OmaDock's atomic asynchronous configuration gate (`CappedFileView.qml` and `tests/unit/test_capped_gate.py`) was independently selected for the **[XERJ Corpus Hub](https://github.com/xerj-org/xerj)** as a verified open-source reference implementation for AI coding agents.
 
 ### Highlights
 
@@ -736,7 +736,7 @@ Run <code>omarchy restart shell</code> in your terminal to instantly reload the 
 Every pull request runs the test suites, a QML syntax gate, the security grep, the maintainability structure check (file-size cap and logic-module purity), a check that the compiled shaders match their sources and the manifest schema check in CI. Pull requests must target the `experimental` branch — `main` only receives verified release batches — and CI enforces the base branch.
 
 ```bash
-# Validate manifest compliance against Omarchy 4.0.3+ standards
+# Validate manifest compliance against Omarchy's plugin contract (schemaVersion 1)
 omarchy plugin validate ~/Projects/omadock
 
 # Same manifest gate CI runs (a faithful mirror of the command above)
@@ -848,6 +848,21 @@ The pixel label font is [Silkscreen](https://fonts.google.com/specimen/Silkscree
 ## Changelog
 
 Full release notes, historical changelogs, and upgrade guides across all versions are available on [**GitHub Releases**](https://github.com/thepathless/omadock/releases).
+
+### v4.15.0 — 2026-11-30
+
+Five contributions land, the Dock's own arrival animation arrives, and a click works wherever the icon is drawn.
+
+- **Every pixel of a magnified icon is clickable** — the wave draws the artwork upward out of its slot; at the macOS look's magnification the top ~18 px of a hovered icon sat outside the tile's click area, so a click there did nothing. The click area now grows with the artwork on app, group, folder, drive and Omarchy-button tiles, and the dock's input region reaches as high as the icon is drawn.
+- **The magnification arrives the way the Dock's does** — touching the dock grows the row into the wave over 170 ms (90 ms with *Animations: Reduced*) instead of snapping to full size on the first motion event, and it eases back out from the last pointer reading. Following the pointer remains frame-paced, so the row does not trail the cursor.
+- **Minimize-off clicks reach every window** — with *Click on app: focus only*, a click steps through the app's visible windows and then restores a parked one, and a single window is raised above anything floating over it, instead of the click doing nothing. ([#89](https://github.com/thepathless/omadock/issues/89), [#90](https://github.com/thepathless/omadock/issues/90) — thank you [@LordMelkor](https://github.com/LordMelkor).)
+- **Hide delay and reveal area** — *Advanced visibility* gains a 0–2000 ms hide delay (550 ms default) and a reveal-area choice: the dock's own footprint, or the whole bottom edge with 48 px corner insets so hot corners keep working. ([#93](https://github.com/thepathless/omadock/pull/93) — thank you [@LordMelkor](https://github.com/LordMelkor).)
+- **An unpinned app finds its name and icon** — a window whose class equals a desktop entry's `StartupWMClass` now resolves to that entry, so e.g. PrusaSlicer is named and drawn correctly without being pinned. ([#91](https://github.com/thepathless/omadock/pull/91) — thank you [@LordMelkor](https://github.com/LordMelkor).)
+- **JetBrains Toolbox IDEs stay separate** — each IDE resolves through its own `StartupWMClass`, and the shared `jetbrains` vendor token no longer ties one pin, icon and name to every installed IDE. ([#94](https://github.com/thepathless/omadock/pull/94) — thank you [@CaioNazario](https://github.com/CaioNazario).)
+- **The app grid draws the dock's artwork** — Omarchy's grid takes the dock's theme-first, size-first icon index, so apps no longer show a stretched 16 px PNG or another theme's artwork. ([#92](https://github.com/thepathless/omadock/pull/92) — thank you [@LordMelkor](https://github.com/LordMelkor).)
+- **No more icon-index CPU spikes** — desktop-entry changes only refresh the app list, and the icon scan is cached and revalidated against the icon roots, so routine churn no longer starts a multi-second `find`/`awk` sweep at ~150% CPU. ([#96](https://github.com/thepathless/omadock/pull/96) — thank you [@ch-arslanahmad](https://github.com/ch-arslanahmad).)
+- **Ready for the next Omarchy release candidate** — verified against Omarchy `v4.6.0-rc1`: the app-grid and app-library files it loads still exist and `AppLibrary.iconIndex` is still the property the grid reads, the plugin manifest contract is unchanged (`schemaVersion: 1`, `kinds`, relative existing entry points), and this release was built and tested on the RC's Qt 6.12 / Quickshell 0.3.2 stack.
+- **Verification** — 339 Node + 169 Python unit tests, `node --check` on every root module, `qmllint` 0 errors, structure/security/i18n/manifest/plugin gates clean; live suites green: `macos-tooltip` (all three callouts 6.2 px above the drawn art at 1.600 hover scale), `autohide`, `presets`, `settings-navigation` (90 search targets), `interactions` and `teardown`. The owner's config is byte-identical and no probe process, headless output or scratch directory is left behind.
 
 ### v4.14.0 — 2026-11-13
 
