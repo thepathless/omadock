@@ -88,12 +88,24 @@ QtObject {
     return 1 + (root.magnifyPeak - 1) * root.magnifyAt(homeCenter)
   }
 
-  // How far a tile's artwork rises above the top of its slot when drawn at
-  // `scale`. The wave grows the art upward from the slot floor, so the tile's
-  // click area has to reach this high or the visible top of a magnified icon
-  // is dead (measured on the macOS look: ~18px at 1.6x).
-  function artOverhang(root, scale, slotHeight) {
-    return Math.max(0, root.baseIconArt * scale - (slotHeight - root.iconArtBottom))
+  // The one rule for where a tile's artwork is drawn at `scale` (1 at rest),
+  // in its slot's own coordinates: `height` of art, its `bottom` lift off the
+  // slot floor, its `top` edge measured down from the slot's top (negative at
+  // rest, where the art sits inside the slot) and `rise`, how far that edge
+  // stands above the slot. `slotHeight` defaults to the dock's slot; a tile
+  // passes its own height, which is what a label anchors to.
+  //
+  // The window's input mask, the card's hover region, each tile's click area
+  // and a label's callout all read this box, so none of them can disagree
+  // about where the drawn art ends. The wave grows the art upward from the
+  // slot floor, so at the macOS look's 1.6 peak roughly 18px of a 43px icon is
+  // painted above the slot - outside the tile, unless the click area rises
+  // with it (measured: the visible top of a magnified icon used to be dead).
+  function artBox(root, scale, slotHeight) {
+    var art = root.baseIconArt * scale
+    var h = (slotHeight === undefined || slotHeight === null) ? root.iconSlot : slotHeight
+    var top = h - root.iconArtBottom - art
+    return { height: art, bottom: root.iconArtBottom, top: top, rise: Math.max(0, -top) }
   }
 
   // Layout slot expansion handles spacing naturally; manual translation nudges are deprecated.

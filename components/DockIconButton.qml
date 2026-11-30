@@ -34,7 +34,7 @@ Item {
   }
 
   // The magnified art rises above the slot; the click area follows it.
-  readonly property real artOverhang: root ? root.artOverhang(btn.magnifyScale, btn.height) : 0
+  readonly property real artOverhang: root ? root.artBox(btn.magnifyScale, btn.height).rise : 0
 
   width: root ? (root.iconSlot * (root.waveHover ? btn.magnifyScale : 1)) : 0
   height: root ? root.iconSlot : 0

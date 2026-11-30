@@ -38,7 +38,7 @@ Item {
   }
 
   // The magnified art rises above the slot; the click area follows it.
-  readonly property real artOverhang: root ? root.artOverhang(ditem.magnifyScale, ditem.height) : 0
+  readonly property real artOverhang: root ? root.artBox(ditem.magnifyScale, ditem.height).rise : 0
 
   readonly property string resolvedSource: {
     var _tv = root ? root.themeVersion : 0

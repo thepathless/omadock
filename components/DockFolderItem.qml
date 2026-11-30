@@ -86,7 +86,7 @@ Item {
   }
 
   // The magnified art rises above the slot; the click area follows it.
-  readonly property real artOverhang: root ? root.artOverhang(fitem.magnifyScale, fitem.height) : 0
+  readonly property real artOverhang: root ? root.artBox(fitem.magnifyScale, fitem.height).rise : 0
 
   Item {
     id: iconSlot
