@@ -15,7 +15,7 @@
 <br />
 
 <p align="center">
-  <img src="assets/preview-desktop.png" alt="OmaDock v4.15.1: the macOS glass row with the Dock's own callout above the magnified YouTube Music icon, and the Windows taskbar strip beneath it" width="880" style="border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.4);" />
+  <img src="assets/preview-desktop.png" alt="OmaDock v4.15.2: the macOS glass row with the Dock's own callout above the magnified YouTube Music icon, and the Windows taskbar strip beneath it" width="880" style="border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.4);" />
 </p>
 
 <p align="center">
@@ -46,11 +46,11 @@ Crafted in the spirit of **Omakase (おまかせ)**: wave magnification, live wi
 
 ### Release status
 
-> **This page documents `main`.** [v4.15.1](https://github.com/thepathless/omadock/releases/tag/v4.15.1) ships everything described below, with one geometry rule behind the hover, the click and the callout — and two live suites that measure the wave's ease and a click at the icon's edge — in the changelog. The release carries 339 Node + 171 Python unit tests.
+> **This page documents `main`.** [v4.15.2](https://github.com/thepathless/omadock/releases/tag/v4.15.2) ships everything described below, with one geometry rule behind the hover, the click and the callout — and two live suites that measure the wave's ease and a click at the icon's edge, the click now taken with the hover callout open — in the changelog. The release carries 339 Node + 174 Python unit tests.
 
 ### Architecture & Recognition
 
-The `v4.15.1` tree is backed by 339 Node.js unit tests, 171 Python checks, and nineteen sandboxed live Wayland integration suites. The v4.15.0 tag carries 339 Node + 169 Python. OmaDock's atomic asynchronous configuration gate (`CappedFileView.qml` and `tests/unit/test_capped_gate.py`) was independently selected for the **[XERJ Corpus Hub](https://github.com/xerj-org/xerj)** as a verified open-source reference implementation for AI coding agents.
+The `v4.15.2` tree is backed by 339 Node.js unit tests, 174 Python checks, and nineteen sandboxed live Wayland integration suites. The v4.15.1 tag carries 339 Node + 171 Python. OmaDock's atomic asynchronous configuration gate (`CappedFileView.qml` and `tests/unit/test_capped_gate.py`) was independently selected for the **[XERJ Corpus Hub](https://github.com/xerj-org/xerj)** as a verified open-source reference implementation for AI coding agents.
 
 ### Highlights
 
@@ -848,6 +848,16 @@ The pixel label font is [Silkscreen](https://fonts.google.com/specimen/Silkscree
 ## Changelog
 
 Full release notes, historical changelogs, and upgrade guides across all versions are available on [**GitHub Releases**](https://github.com/thepathless/omadock/releases).
+
+### v4.15.2 — 2026-11-30
+
+The click gate now takes its edge click with the hover callout open — and records that the callout was never what blocked it.
+
+- **The callout passes clicks through, and a unit gate now says so** — `TooltipWindow` carries an empty input region (`mask: Region {}`), so a press on the macOS callout travels to the dock beneath it. `tests/unit/test_tooltip_input.py` pins that empty region and the callout's art-derived gap, so the chip cannot quietly become an input surface later.
+- **`tests/live/click-edge.sh` runs with tooltips on** — the gate no longer switches them off. It waits for the icon index to land and for the callout itself to be up, then clicks the magnified icon's top edge twice with the chip over it; both clicks launch the app. The negative control is a click on the callout, 10 px above the drawn art: it opens nothing and leaves the wave at full size, which is what a pass-through surface looks like.
+- **Why it used to read as a swallowed click** — with a cold icon index the row relays out once about four seconds in, so a hovering pointer ends up over a different tile, the wave collapses, and a correct click lands on nothing. The suite now waits for that relayout instead of reporting it as a hover or tooltip fault.
+- **No product change** — the dock's runtime files are byte-identical to v4.15.1; this release carries the tests and the documentation of what they measure.
+- Verified: 339 Node + 174 Python unit tests, `node --check` ×19, `qmllint` 0 errors, structure/security/i18n(461 keys)/shaders/manifest/plugin gates, `smoke-test.sh` PASSED, and live `click-edge` PASSED with the macOS callout open on a headless output, with the gate failing as designed on a tree whose art rise is zeroed.
 
 ### v4.15.1 — 2026-11-30
 
