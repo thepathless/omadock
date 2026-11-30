@@ -85,6 +85,9 @@ Item {
     NumberAnimation { duration: (fitem.motion ? fitem.motion.hover : 0); easing.type: Easing.OutQuad }
   }
 
+  // The magnified art rises above the slot; the click area follows it.
+  readonly property real artOverhang: root ? root.artOverhang(fitem.magnifyScale, fitem.height) : 0
+
   Item {
     id: iconSlot
     width: root ? root.iconSlot : 0
@@ -177,6 +180,7 @@ Item {
   DockPressDrag {
     id: area
     anchors.fill: parent
+    anchors.topMargin: -fitem.artOverhang
     hoverEnabled: true
     acceptedButtons: Qt.LeftButton | Qt.RightButton
     cursorShape: dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor

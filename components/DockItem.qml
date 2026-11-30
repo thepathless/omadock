@@ -463,9 +463,14 @@ Item {
     }
   }
 
+  // The art grows upward past the slot while it magnifies; the click target
+  // grows with it (DockStyleLogic.artOverhang).
+  readonly property real artOverhang: root ? root.artOverhang(item.magnifyScale, item.height) : 0
+
   MouseArea {
     id: area
     anchors.fill: parent
+    anchors.topMargin: -item.artOverhang
     hoverEnabled: true
     cursorShape: item.isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton

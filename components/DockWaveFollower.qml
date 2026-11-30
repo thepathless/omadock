@@ -19,6 +19,11 @@ import QtQuick 6.11
 // pointer directly (60 fps, 7-9% late), and the filter only shapes where it
 // lands. A single ease finishes the last few pixels once the pointer pauses.
 // Nothing runs while the pointer is still, so an idle dock costs nothing.
+//
+// `presence` is the other half of the macOS feel: arriving at the dock grows
+// the row from nothing over ~170ms instead of snapping every tile to full
+// size on the first motion event, and leaving shrinks it back from the last
+// reading. One ease per arrival/departure, never retargeted by pointer motion.
 Item {
   id: follower
   // Not drawn: it owns the follow, nothing else.
@@ -40,6 +45,11 @@ Item {
     ? follower.root.wavePointerAt(follower.hover.point.scenePosition.x) : -1e6
   // What every tile reads.
   property real value: -1e6
+  // How much of the wave is on screen (0..1): the macOS dock does not snap its
+  // icons to full size the instant the pointer touches it, it grows them. One
+  // ease per arrival and per departure - never retargeted by pointer motion,
+  // because that is what makes the row trail the cursor.
+  property real presence: 0
 
   // Wall clock of the previous step: the lag is a decay in TIME, so a slow
   // sweep and a flick are cushioned by the same amount.
@@ -47,8 +57,26 @@ Item {
 
   function snap() { rest.stop(); settle.stop(); follower.value = follower.target }
 
+  function easePresence(to) {
+    arrival.stop()
+    if (!follower.motion || follower.motion.level === "off") { follower.presence = to; return }
+    arrival.from = follower.presence
+    arrival.to = to
+    arrival.duration = follower.motion.level === "reduced" ? 90 : 170
+    arrival.start()
+  }
+  NumberAnimation {
+    id: arrival
+    target: follower
+    property: "presence"
+    easing.type: Easing.OutCubic
+  }
+
   onTargetChanged: {
-    if (!follower.tracking || follower.tau <= 0) { follower.snap(); return }
+    // Off the dock the reading is meaningless; the last one is kept so the
+    // presence ease has somewhere to shrink from.
+    if (!follower.tracking) return
+    if (follower.tau <= 0) { follower.snap(); return }
     settle.stop()
     var now = Date.now()
     if (follower.lastAt === 0) follower.value = follower.target
@@ -58,10 +86,15 @@ Item {
     rest.restart()
   }
   onTrackingChanged: {
-    if (follower.tracking) { follower.value = follower.target; follower.lastAt = 0 }
-    else follower.snap()
+    if (follower.tracking) {
+      follower.value = follower.target
+      follower.lastAt = 0
+      follower.easePresence(1)
+    } else {
+      follower.easePresence(0)
+    }
   }
-  onTauChanged: if (follower.tau <= 0) follower.snap()
+  onTauChanged: if (follower.tau <= 0 && follower.tracking) follower.snap()
 
   // The pointer has paused: ease the last few pixels of lag out.
   Timer {

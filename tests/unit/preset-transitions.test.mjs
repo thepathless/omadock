@@ -155,6 +155,7 @@ test("transitions drive the actual click and minimized-tile policy without deskt
     stepWindow: () => visible[1] || null,
     minimizeToplevel: (address) => actions.push(["minimize", address]),
     focusWindowByAddress: (address) => actions.push(["focus", address]),
+    raiseFocused: (address) => actions.push(["raise", address]),
     restoreWindow: (win) => actions.push(["restore", win.address]),
     recentParked: () => parked[0], oldestParked: () => parked[0]
   })
@@ -163,12 +164,21 @@ test("transitions drive the actual click and minimized-tile policy without deskt
     actions = []
     visible = [first]
     windows.activate(r, "test")
-    assert.deepEqual(actions, name === "macOS" ? [] : [["minimize", first.address]], name)
+    // macOS (minimize off) has nowhere to cycle to with one window, so the
+    // click raises it; every other look parks it.
+    assert.deepEqual(actions, name === "macOS" ? [["raise", first.address]] : [["minimize", first.address]], name)
     actions = []
     visible = [first, second]
     windows.activate(r, "test")
     assert.deepEqual(actions, name === "macOS" ? [["focus", second.address]] : [["minimize", first.address]], name)
     assert.equal(style.tileModel(r).length, name === "Windows" ? 0 : 1, `${name} separate minimized tiles`)
+    // macOS (minimize off) reaches a parked sibling from the icon: the next
+    // window in its cycle, restored onto this workspace.
+    actions = []
+    visible = [first]
+    parked = [second]
+    windows.activate(r, "test")
+    assert.deepEqual(actions, name === "macOS" ? [["restore", second.address]] : [["minimize", first.address]], `${name} parked sibling`)
     actions = []
     visible = []
     parked = [first]

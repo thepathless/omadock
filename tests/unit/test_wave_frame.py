@@ -108,6 +108,27 @@ class WaveFrame(unittest.TestCase):
         self.assertRegex(plan, r"follow: full \? \d+ : on \? \d+ : 0",
                          "DockMotion owns the cushion's time constant, 0 with animations off")
 
+    def test_touching_the_dock_grows_the_row(self):
+        """The macOS dock does not snap its icons to full size the instant the
+        pointer arrives; it grows them, over about a sixth of a second. One ease
+        per arrival and per departure - never per pointer event, which is what
+        would re-run it on every motion (see the cushion above)."""
+        follower = FOLLOWER.read_text(encoding="utf-8")
+        style = STYLE_LOGIC.read_text(encoding="utf-8")
+        dock = DOCK.read_text(encoding="utf-8")
+        self.assertIn("property real presence: 0", follower)
+        self.assertIn("function easePresence(to)", follower)
+        self.assertIn("follower.easePresence(1)", follower, "arriving starts the grow")
+        self.assertIn("follower.easePresence(0)", follower, "leaving eases it back")
+        self.assertIn('arrival.duration = follower.motion.level === "reduced" ? 90 : 170', follower)
+        # Off the dock the last reading is kept: the departure shrink needs it.
+        self.assertIn("if (!follower.tracking) return", follower)
+        self.assertNotIn("else follower.snap()", follower,
+                         "snapping the pointer away on leave would skip the departure ease")
+        self.assertIn("var grow = root.wavePresence", style)
+        self.assertIn("return grow * Math.pow", style)
+        self.assertIn("readonly property real wavePresence: waveFollower.presence", dock)
+
     def test_the_wave_does_not_ease_the_pointer(self):
         """Each tile's magnifier Behavior must stand down while the wave drives
         it. A retargeted 110ms ease never reaches a target that moves on every
