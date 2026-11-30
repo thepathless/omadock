@@ -3,11 +3,9 @@
 # moves the cursor with motion events, across the whole layout (headless
 # outputs included). Source it, start it after the output exists, then move it.
 #
-# Why not `hyprctl dispatch cursor.move`: that is a warp. The cursor appears in
-# its new place with no motion delivered to the surface under it, so a dock's
-# hover never engages and a suite that drives hover that way asserts resting
-# state forever (tests/live/macos-tooltip.sh was red for a release this way,
-# with 14 assertions failing on every tree). uinput absolute motion is the
+# Why not `hyprctl dispatch cursor.move`: that is a warp, so no motion reaches
+# the surface under the cursor and a dock's hover never engages (the live
+# tooltip suite was red for a release this way). uinput absolute motion is the
 # mechanism that does hover the real dock.
 #
 #   . tests/live/uinput-pointer.sh
@@ -84,6 +82,8 @@ _pointer_cmd() {
 # Nine motions over 120 ms: a hand moving onto a tile, not a teleport.
 pointer_sweep() { _pointer_cmd sweep "$1" "$2" "$3" "$4"; }
 pointer_move() { _pointer_cmd move "$1" "$2"; }
+# A real left click at a point (move, then press/release).
+pointer_click() { _pointer_cmd click "$1" "$2"; }
 
 pointer_stop() {
   [ -n "$POINTER_PID" ] || return 0

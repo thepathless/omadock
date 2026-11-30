@@ -22,6 +22,10 @@
 # every theme/fallback directory the scan would walk — no find/awk on the
 # hot path. Set OMADOCK_ICON_INDEX_NO_CACHE=1 to force a rebuild.
 #
+# shortcut: the key is the theme chain, not XDG_DATA_DIRS; changing that
+# variable with the same chain serves the old index until the cache is
+# cleared (rare, and only affects icons outside the listed roots).
+#
 # Prints one path per line, in no particular order: the caller's parser keeps
 # the first occurrence of each name.
 

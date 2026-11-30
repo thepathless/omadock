@@ -91,6 +91,10 @@ Item {
       follower.lastAt = 0
       follower.easePresence(1)
     } else {
+      // A settle ease still running would chase the off-dock sentinel and
+      // skip the departure shrink.
+      rest.stop()
+      settle.stop()
       follower.easePresence(0)
     }
   }

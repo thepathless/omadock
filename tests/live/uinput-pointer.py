@@ -14,6 +14,7 @@ then, one command per line on stdin:
 
     move X Y                 one absolute motion to (X, Y)
     sweep X0 Y0 X1 Y1        nine motions (120 ms) from (X0, Y0) to (X1, Y1)
+    click X Y                move there, then a real left press/release
     quit                     destroy the device and exit
 
 Each command is answered with `ok` on stdout (or `error <reason>`), so a
@@ -74,6 +75,16 @@ class Pointer:
         self._emit(EV_ABS, ABS_Y, max(0, min(self.h - 1, int(round(y)))))
         self._emit(EV_SYN, 0, 0)
 
+    def click(self, x, y):
+        # Wayland has no synthetic click: only a real button event drives one.
+        self.move(x, y)
+        time.sleep(0.04)
+        self._emit(EV_KEY, BTN_LEFT, 1)
+        self._emit(EV_SYN, 0, 0)
+        time.sleep(0.06)
+        self._emit(EV_KEY, BTN_LEFT, 0)
+        self._emit(EV_SYN, 0, 0)
+
     def close(self):
         try:
             fcntl.ioctl(self.fd, UI_DEV_DESTROY)
@@ -112,6 +123,8 @@ def main(argv):
                     for i in range(9):
                         pointer.move(x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8)
                         time.sleep(0.015)
+                elif parts[0] == "click" and len(parts) == 3:
+                    pointer.click(float(parts[1]), float(parts[2]))
                 else:
                     print("error unknown command: %s" % line.strip(), flush=True)
                     continue
