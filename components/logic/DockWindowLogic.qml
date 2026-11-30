@@ -38,6 +38,15 @@ QtObject {
     Hyprland.dispatch(Hyprland.usingLua ? lua : legacy)
   }
 
+  // Put a window on top without moving focus. Focusing the already-focused
+  // window raises no event the compositor acts on, so a click on the app in
+  // front could not lift it above another floating window drawn over it.
+  function raiseFocused(root, addr) {
+    if (!addr) return
+    root.hyprDispatch('hl.dsp.window.alter_zorder({ mode = "top", window = "address:' + root.luaString(addr) + '" })',
+                      "alterzorder top,address:" + addr)
+  }
+
   function workspaceTarget(root, workspace) {
     if (!workspace) return ""
     var name = String(workspace.name || "")
@@ -729,12 +738,23 @@ QtObject {
         }
         return
       }
-      // If minimize is disabled ("off"), cycle through visible windows
-      if (visible.length > 1) {
-        var next = root.stepWindow(visible, 1)
-        if (next && next.address) root.focusWindowByAddress(next.address, appId)
+      // Minimize off: a click cycles through every window the app has — the
+      // next visible one, then a parked one restored onto this workspace — so
+      // a parked sibling is reachable without a second gesture. With nothing
+      // left to cycle to the click raises the one window instead: another
+      // floating window can be drawn over the focused one, and focusing a
+      // focused window raises no event the compositor acts on.
+      var cycle = visible.concat(parked)
+      if (cycle.length > 1) {
+        var step = (focusedIdx + 1) % cycle.length
+        var next = cycle[step]
+        if (next && next.address) {
+          if (step >= visible.length) root.restoreWindow(next, appId)
+          else root.focusWindowByAddress(next.address, appId)
+        }
         return
       }
+      if (visible[focusedIdx] && visible[focusedIdx].address) root.raiseFocused(visible[focusedIdx].address)
       return
     }
 

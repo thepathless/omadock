@@ -29,8 +29,12 @@ Item {
   }
 
   Behavior on magnifyScale {
+    enabled: !!btn.motion && btn.motion.hover > 0 && !(btn.root && btn.root.waveHover)
     NumberAnimation { duration: (btn.motion ? btn.motion.hover : 0); easing.type: Easing.OutQuad }
   }
+
+  // The magnified art rises above the slot; the click area follows it.
+  readonly property real artOverhang: root ? root.artOverhang(btn.magnifyScale, btn.height) : 0
 
   width: root ? (root.iconSlot * (root.waveHover ? btn.magnifyScale : 1)) : 0
   height: root ? root.iconSlot : 0
@@ -114,6 +118,7 @@ Item {
   MouseArea {
     id: area
     anchors.fill: parent
+    anchors.topMargin: -btn.artOverhang
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton

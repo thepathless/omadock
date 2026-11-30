@@ -31,7 +31,9 @@
 # probe's own HOME; the owner's config is only read, the pointer is put back
 # where it was, and probe_cleanup re-checks the owner's file md5, shell PID
 # and monitor list, and fails on any survivor. Fails closed without grim,
-# hyprctl or a headless output.
+# hyprctl, a headless output, or /dev/uinput (see tests/live/uinput-pointer.sh:
+# hover is driven by a real absolute pointer; a cursor WARP delivers no motion
+# to the surface it lands on, so it never produces hover at all).
 
 set -u
 cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 1
@@ -47,21 +49,6 @@ import json, sys
 d = json.load(sys.stdin)
 print(" ".join(m["name"] + ("*" if m["focused"] else "") for m in d))'
 }
-# The headless output's geometry, as the globals a pointer warp uses: the
-# monitor the probe is on is the one that was not there before.
-MON_FILE=$(mktemp "${TMPDIR:-/tmp}/omadock-macos-monitors-XXXXXX") || exit 1
-screen_geometry() {
-  hyprctl -j monitors > "$MON_FILE" 2>/dev/null || return 1
-  python3 - "$MON_FILE" "$HEADLESS_OWNER_MONITORS" <<'PY'
-import json, sys
-owner = set(sys.argv[2].replace("*", "").split())
-m = next((m for m in json.load(open(sys.argv[1])) if m["name"] not in owner), None)
-if m is None:
-    sys.exit(1)
-print(m["name"], m["x"], m["y"], m["width"], m["height"], m["scale"])
-PY
-}
-
 command -v grim >/dev/null || { echo "   cannot verify pixels: grim is not installed" >&2; exit 1; }
 command -v hyprctl >/dev/null || { echo "   cannot run: no hyprctl on PATH" >&2; exit 1; }
 OWNER_MD5=$(owner_md5)
@@ -70,16 +57,18 @@ CURSOR=$(hyprctl -j cursorpos | python3 -c 'import json,sys; d=json.load(sys.std
 
 # shellcheck source=tests/live/headless.sh
 . tests/live/headless.sh
-warp() { hyprctl dispatch "hl.dsp.cursor.move({ x = $1, y = $2 })" >/dev/null 2>&1; }
+# shellcheck source=tests/live/uinput-pointer.sh
+. tests/live/uinput-pointer.sh
 cleanup() {
-  if declare -F probe_cleanup >/dev/null; then probe_cleanup >/dev/null 2>&1; fi
-  headless_stop >/dev/null 2>&1
-  # The pointer goes back where the owner left it, whatever happened above.
+  pointer_stop
+  # Off the headless output before it disappears: a cursor left on a removed
+  # output is a protocol error waiting to happen (one took the shell down).
   if [ -n "${CURSOR:-}" ]; then
     read -r ox oy <<<"$CURSOR"
-    warp "$ox" "$oy"
+    pointer_restore "$ox" "$oy"
   fi
-  [ -n "${MON_FILE:-}" ] && rm -f "$MON_FILE"
+  if declare -F probe_cleanup >/dev/null; then probe_cleanup >/dev/null 2>&1; fi
+  headless_stop >/dev/null 2>&1
 }
 trap cleanup EXIT
 
@@ -100,10 +89,13 @@ mkdir -p "$WORK"
 body() { qs -p "$PROBE_DIR" ipc call omadock-test "$@"; }
 state() { body read "${1:-app}" 2>/dev/null; }
 
-geo=$(screen_geometry) || { fail "the headless output vanished"; exit 1; }
+geo=$(pointer_screen_geometry "$HEADLESS_OWNER_MONITORS") || { fail "the headless output vanished"; exit 1; }
 read -r SCREEN MX MY MW MH MS <<<"$geo"
 note "screen $SCREEN at $MX,$MY ${MW}x${MH}, scale $MS"
 [ "$MS" = "1" ] || fail "the probe output is scaled ($MS); the pixel reads assume 1"
+# A real pointer, not a warp: motion into a layer surface is what makes its
+# hover engage. Started after the output exists so it covers the whole layout.
+pointer_start || { fail "cannot drive hover: no uinput pointer"; exit 1; }
 
 # The look is applied by name, the way the settings panel does it.
 probe_ipc applyPreset macOS >/dev/null 2>&1 || fail "applyPreset macOS did not answer"
@@ -130,7 +122,11 @@ else
   note "fixture: an app tile was already on the row ($PROBE_APP)"
 fi
 probe_ipc reveal >/dev/null 2>&1 || fail "reveal did not answer"
-sleep 1.5
+# The icon index lands a few seconds after the dock starts and can swap a
+# pin's artwork once; the resting capture must come after it, or the
+# before/after comparison reports that flip as a hover effect (measured: 930
+# of 930 art pixels, and 0 with this settle).
+sleep 6
 
 # The tiles this desk actually has. A desk with no group has no group tile to
 # hover, so that kind is skipped with a note; the app tile is required (the
@@ -164,22 +160,24 @@ import json, sys
 d = json.load(open(sys.argv[1]))
 t = d["tile"]
 i = t["icon"]
-print(round(i["x"] + i["w"] / 2), round(i["y"] + i["h"] / 2), d["window"]["h"])
+print(round(i["x"] + i["w"] / 2), round(i["y"] + i["h"] / 2))
 PY
 )
-  read -r hx hy win_h <<<"$point"
+  read -r hx hy <<<"$point"
+  LAYER=$(pointer_layer_rect "$SCREEN" "$PROBE_PID") || { fail "$kind: the probe's layer is not on the output"; return; }
+  read -r _LX LY _LW _LH <<<"$LAYER"
+  # Where the window's (0, 0) is in the grim -o capture: the layer's own
+  # position inside this output, not the output's bottom.
+  WXY="$((_LX - MX)) $((LY - MY))"
   gx=$((MX + hx))
-  gy=$((MY + MH - win_h + hy))
-  note "   pointer -> $gx,$gy (the icon's centre $hx,$hy in the dock window)"
-  warp "$gx" "$gy"
-  # A warp can land while the card's input region is still settling (the dock
-  # rebuilds its mask on the card's geometry). The pointer is already inside,
-  # so no new motion would come: nudge it once and wait again. The check is
-  # the dock's own hover state, not a sleep.
+  gy=$((LY + hy))
+  # A hand onto the tile: motion enters the surface, so the hover engages.
+  pointer_sweep "$((gx - 40))" "$((gy - 30))" "$gx" "$gy"
+  pointer_landed "$gx" "$gy" || fail "$kind: the pointer did not land on the tile"
   for i in $(seq 12); do
     hover=$(state "$kind")
     [ "$(printf '%s' "$hover" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("hover",{}).get("card"))' 2>/dev/null)" = "True" ] && break
-    [ "$i" = "6" ] && warp "$((gx + 3))" "$((gy + 3))"
+    [ "$i" = "6" ] && pointer_move "$((gx + 6))" "$((gy + 4))"
     sleep 0.35
   done
   sleep 2.2
@@ -195,12 +193,13 @@ PY
     cp "$WORK/$kind-hover.png" "$MACOS_TOOLTIP_SHOTS/$kind-hover.png" 2>/dev/null || true
   fi
 
-  python3 - "$WORK/$kind-rest.json" "$WORK/$kind-hover.json" "$WORK/$kind-rest.ppm" "$WORK/$kind-hover.ppm" "$MX" "$MY" "$MW" "$MH" "$kind" <<'PY' || fail "$kind: the macOS callout"
+  python3 - "$WORK/$kind-rest.json" "$WORK/$kind-hover.json" "$WORK/$kind-rest.ppm" "$WORK/$kind-hover.ppm" "$MX" "$MY" "$MW" "$MH" "$WXY" "$kind" <<'PY' || fail "$kind: the macOS callout"
 import json, sys
 rest = json.load(open(sys.argv[1]))
 hover = json.load(open(sys.argv[2]))
 mx, my, mw, mh = map(int, sys.argv[5:9])
-kind = sys.argv[9]
+wx, wy = map(int, sys.argv[9].split())
+kind = sys.argv[10]
 ok = True
 
 def bad(msg):
@@ -286,13 +285,12 @@ def read_ppm(path):
 
 if c:
     chip = c["screen"]
-    # The dock window is anchored to the output's bottom, so its content
-    # coords start at (0, height - window.height) in screen space.
-    win_top = my + mh - int(hover["window"]["h"])
-    x0 = max(0, int(round(mx + chip["x"])))
-    y0 = max(0, int(round(win_top + chip["y"])))
-    x1 = min(mx + mw, int(round(mx + chip["x"] + chip["w"])))
-    y1 = min(my + mh, int(round(win_top + chip["y"] + chip["h"])))
+    # grim -o captures this output alone, so the chip's window coords move to
+    # the window's place in the capture (WXY), clamped to the output's box.
+    x0 = max(0, int(round(wx + chip["x"])))
+    y0 = max(0, int(round(wy + chip["y"])))
+    x1 = min(mw, int(round(wx + chip["x"] + chip["w"])))
+    y1 = min(mh, int(round(wy + chip["y"] + chip["h"])))
     if x1 - x0 < 20 or y1 - y0 < 10:
         bad("%s: the chip's box is off the output (%d..%d, %d..%d)" % (kind, x0, x1, y0, y1))
     else:
@@ -335,7 +333,7 @@ if c:
 sys.exit(0 if ok else 1)
 PY
 
-  warp "$((MX + 40))" "$((MY + 40))"
+  pointer_move "$((MX + 40))" "$((MY + 40))"
   sleep 1.8
   rest2=$(state "$kind")
   echo "$rest2" > "$WORK/$kind-rest2.json"
@@ -343,11 +341,12 @@ PY
   if [ -n "${MACOS_TOOLTIP_SHOTS:-}" ]; then
     timeout 10 grim -o "$SCREEN" "$MACOS_TOOLTIP_SHOTS/$kind-rest.png" 2>/dev/null || true
   fi
-  python3 - "$WORK/$kind-rest.json" "$WORK/$kind-rest2.json" "$WORK/$kind-rest.ppm" "$WORK/$kind-rest2.ppm" "$kind" <<'PY' || fail "$kind: the resting tile changed"
+  python3 - "$WORK/$kind-rest.json" "$WORK/$kind-rest2.json" "$WORK/$kind-rest.ppm" "$WORK/$kind-rest2.ppm" "$kind" "$WXY" <<'PY' || fail "$kind: the resting tile changed"
 import json, sys
 a = json.load(open(sys.argv[1]))
 b = json.load(open(sys.argv[2]))
 kind = sys.argv[5]
+wx, wy = map(int, sys.argv[6].split())
 ok = True
 if (b.get("tile") or {}).get("chip"):
     print("   FAIL: %s: the callout is still open with the pointer off the row" % kind, file=sys.stderr); ok = False
@@ -367,13 +366,12 @@ def read_ppm(path):
     return w, h, px
 w, h, p1 = read_ppm(sys.argv[3])
 w2, h2, p2 = read_ppm(sys.argv[4])
-top = h - int(a["window"]["h"])
 i = a["tile"]["icon"]
 ix, iy = i["w"] * 0.15, i["h"] * 0.15
-x0 = max(0, int(round(i["x"] + ix)))
-y0 = max(0, top + int(round(i["y"] + iy)))
-x1 = min(w, int(round(i["x"] + i["w"] - ix)))
-y1 = min(h, top + int(round(i["y"] + i["h"] - iy)))
+x0 = max(0, int(round(wx + i["x"] + ix)))
+y0 = max(0, int(round(wy + i["y"] + iy)))
+x1 = min(w, int(round(wx + i["x"] + i["w"] - ix)))
+y1 = min(h, int(round(wy + i["y"] + i["h"] - iy)))
 diff = 0
 for y in range(y0, y1):
     row = y * w * 3
@@ -436,8 +434,10 @@ fi
 note "owner's omadock.json unchanged (md5 $OWNER_MD5)"
 if [ -n "${CURSOR:-}" ]; then
   read -r ox oy <<<"$CURSOR"
-  warp "$ox" "$oy"
+  pointer_restore "$ox" "$oy"
 fi
+pointer_stop
+[ "$(pointer_devices)" = "0" ] || fail "the pointer device outlived the suite"
 probe_cleanup || exit 1
 headless_stop || fail "the owner's monitor list did not come back"
 [ "$(monitor_state)" = "$OWNER_MONITORS" ] || fail "the owner's monitor list is not back"

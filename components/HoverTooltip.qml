@@ -2,6 +2,7 @@ import QtQuick 6.11
 import Quickshell
 import qs.Commons
 import qs.Ui
+import "../DockLabels.js" as DockLabels
 
 // Hover bubble for an item: shows after tooltipDelay, above its parent, in
 // its own popup surface (TooltipWindow), so the dock layer needs no room
@@ -94,14 +95,14 @@ Item {
           y: bubbleSurface.contentTopInset
           spacing: Style.space(3)
 
-          Text {
+          TooltipText {
             id: bubbleLabel
-            text: bubble.text
-            textFormat: Text.PlainText
+            fullText: bubble.text
+            maxWidth: DockLabels.tooltipCaptionWidth(Style.space)
             color: Color.tooltip.text
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
-            horizontalAlignment: Text.AlignHCenter
+            anchors.horizontalCenter: parent.horizontalCenter
           }
 
           // The same card stack an app's tooltip carries. The front card is
@@ -124,18 +125,14 @@ Item {
             }
           }
 
-          Text {
+          TooltipText {
             visible: cardStack.wanted
-            width: Math.min(implicitWidth, cardStack.width)
+            fullText: (cardStack.wanted && bubble.dockRoot) ? bubble.dockRoot.windowRowLabel(bubble.windows[cardStack.frontIndex]) : ""
+            maxWidth: cardStack.width
             anchors.horizontalCenter: parent.horizontalCenter
-            horizontalAlignment: Text.AlignHCenter
-            text: (cardStack.wanted && bubble.dockRoot) ? bubble.dockRoot.windowRowLabel(bubble.windows[cardStack.frontIndex]) : ""
-            textFormat: Text.PlainText
             color: Util.alpha(Color.tooltip.text, 0.80)
             font.family: Style.font.family
             font.pixelSize: Math.max(10, Style.font.caption - 1)
-            elide: Text.ElideRight
-            maximumLineCount: 1
           }
         }
       }

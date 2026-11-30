@@ -170,8 +170,12 @@ Item {
   }
 
   Behavior on magnifyScale {
+    enabled: !!gitem.motion && gitem.motion.hover > 0 && !(gitem.root && gitem.root.waveHover)
     NumberAnimation { duration: (gitem.motion ? gitem.motion.hover : 0); easing.type: Easing.OutQuad }
   }
+
+  // The magnified art rises above the slot; the click area follows it.
+  readonly property real artOverhang: root ? root.artOverhang(gitem.magnifyScale, gitem.height) : 0
 
   Item {
     id: iconSlot
@@ -377,6 +381,7 @@ Item {
   DockPressDrag {
     id: groupArea
     anchors.fill: parent
+    anchors.topMargin: -gitem.artOverhang
     hoverEnabled: true
     acceptedButtons: Qt.LeftButton | Qt.RightButton
     cursorShape: dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor

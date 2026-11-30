@@ -4,6 +4,7 @@ import Quickshell.Wayland._Screencopy
 import qs.Commons
 import qs.Ui
 import "../DockOutput.js" as DockOutput
+import "../DockLabels.js" as DockLabels
 
 // Still thumbnails of an app's windows, stacked like cards: the front card
 // shows windows[frontIndex], up to two more peek out above it, and changing
@@ -33,7 +34,7 @@ Item {
   property url fallbackIcon: ""
 
   readonly property int count: windows ? windows.length : 0
-  readonly property real frameWidth: Style.space(240)
+  readonly property real frameWidth: DockLabels.tooltipCaptionWidth(Style.space)
   // The frame takes the front window's shape once its frame arrives, so a
   // typical window fills the card instead of sitting between bars.
   property real frontAspect: 16 / 10

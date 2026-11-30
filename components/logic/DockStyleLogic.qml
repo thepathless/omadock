@@ -7,6 +7,7 @@ import Quickshell.Services.Mpris
 import qs.Commons
 import qs.Ui
 import "../../DockModel.js" as DockModel
+import "../../DockLabels.js" as DockLabels
 
 // Logic extracted from Dock.qml: stateless functions, the dock root
 // is passed in and owns all state. Bodies are verbatim.
@@ -40,29 +41,59 @@ QtObject {
 
   // Where the pointer sits in the row's unmagnified frame, which is the frame
   // the home centres are measured in. The card grows around its centre as
-  // slots magnify, so its left edge moves out by half that growth and a fixed
-  // pointer reads that much further right - enough to put the peak a slot off
-  // the tile under the cursor.
-  function wavePointer(root, cardX, rowOffset, cardWidth) {
+  // slots magnify, so a fixed pointer reads that much further right in the
+  // card - enough to put the peak a slot off the tile under the cursor.
+  //
+  // The reading cannot depend on anything the wave moves, and the card's own
+  // local position does: the card is centred on its live width, so reading the
+  // pointer there closes pointer -> magnify -> slot widths -> card width ->
+  // card x -> pointer. DockLabels.anchoredX rounds that x to a whole pixel
+  // while the width moves continuously, so the loop has no fixed point: with
+  // the pointer resting where the wave's slope is steepest (a section
+  // boundary) the row vibrated by a pixel, and undamped it never settled at
+  // all (the dock redrew every frame and pegged a core). The pointer's
+  // position in the WINDOW is what the compositor delivered, and no dock
+  // geometry can change it, so the answer is that position minus constants:
+  // the card's resting left edge and the row's offset inside it.
+  function wavePointer(root, sceneX, rowOffset, cardLeft) {
     var rest = root.baseRowWidth + 2 * root.baseRowLeft
-    var growth = Math.max(0, cardWidth - rest)
-    return cardX - rowOffset - growth / 2
+    // A stretched card (panel, Both sides) does not move with the row.
+    var fixed = root.placement.panel || root.placement.align === "spread"
+    var window = root.dockWindowRef ? root.dockWindowRef.width : 0
+    var restLeft = fixed ? cardLeft : DockLabels.anchoredX(window, rest, 2 * root.outerGap, root.placement.align, 0)
+    return sceneX - restLeft - rowOffset
   }
 
-  // The wave's window: a raised cosine over `magnifyReach` slots, carried one
-  // step wider through the 0.7 power. Both ends stay where the cosine put
-  // them -- flat at the peak, and 1.0 (no scale) exactly at the reach -- while
-  // the shoulder between them widens, so three neighbours rise with the tile
-  // under the pointer instead of the single one the plain cosine lit.
+  // The wave's window: a raised cosine, 0.5 * (1 + cos(pi * d / R)) over
+  // `magnifyReach` slots, carried one step wider through the 0.7 power. Both
+  // ends stay where the cosine put them -- flat at the peak, and 1.0 (no
+  // scale) exactly at the reach -- while the shoulder between them widens, so
+  // three neighbours rise with the tile under the pointer instead of the
+  // single one the plain cosine lit. Distances are measured from each slot's
+  // unmagnified home centre in window coordinates (wavePointer), so nothing
+  // magnification changes feeds back into them.
   function magnifyAt(root, homeCenter) {
     if (!root.waveHover) return 0
+    // The presence factor is the dock's answer to the pointer arriving: the
+    // wave's shape times a 0 -> 1 ease, so touching the dock grows the row
+    // over the macOS dock's own ~150ms instead of snapping it to full size.
+    var grow = root.wavePresence
+    if (!(grow > 0)) return 0
     var t = Math.abs(root.pointerX - homeCenter) / root.magnifyRange
     if (t >= 1) return 0
-    return Math.pow(0.5 * (1 + Math.cos(Math.PI * t)), 0.7)
+    return grow * Math.pow(0.5 * (1 + Math.cos(Math.PI * t)), 0.7)
   }
 
   function magnifyScaleAt(root, homeCenter) {
     return 1 + (root.magnifyPeak - 1) * root.magnifyAt(homeCenter)
+  }
+
+  // How far a tile's artwork rises above the top of its slot when drawn at
+  // `scale`. The wave grows the art upward from the slot floor, so the tile's
+  // click area has to reach this high or the visible top of a magnified icon
+  // is dead (measured on the macOS look: ~18px at 1.6x).
+  function artOverhang(root, scale, slotHeight) {
+    return Math.max(0, root.baseIconArt * scale - (slotHeight - root.iconArtBottom))
   }
 
   // Layout slot expansion handles spacing naturally; manual translation nudges are deprecated.

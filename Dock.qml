@@ -237,20 +237,8 @@ Item {
 
   // ------------------------------------------------- magnification
 
-  // Raised cosine falloff, Juan Pablo Zamora's curve for this effect:
-  //   0.5 * (1 + cos(pi * d / R)) for a distance d and half-range R,
-  // carried one step wider by the 0.7 power in DockStyleLogic.magnifyAt: flat
-  // at the peak, exactly 1.0 (no growth at all) at `magnifyReach`, and three
-  // neighbours rising at 3.6 slots, as the macOS dock shows.
-  //
-  // Slots grow, and the row (with the card) grows with them, as the macOS dock
-  // does: that keeps the gaps even, where scaling icons inside fixed slots
-  // makes them collide. The wave is horizontal only, so the card's height and
-  // padding never move and the icons that rise are drawn inside them.
-  //
-  // Distances are measured from each slot's unmagnified home centre, in window
-  // coordinates; nothing magnification changes feeds back into those numbers,
-  // so the wave cannot chase itself.
+  // The wave: raised-cosine falloff, documented in DockStyleLogic.magnifyAt
+  // with the window-frame reading that keeps it from chasing itself.
   property real magnifyPeak: 1.4
   property real magnifyReach: 2.2
   // On always-on label plates the zoom stays inside the plate's margin.
@@ -275,11 +263,18 @@ Item {
   // Vertical offset of the artwork's centre from the slot's centre, for
   // things centred on the row (separators, preview tiles).
   readonly property real iconCenterOffset: -root.indicatorBand / 2
+  // How far the largest artwork rises above the top of its slot. The wave
+  // draws the icon upward from the slot floor, so the tile's click area, the
+  // window's input mask and the card's hover region all reach this high - or
+  // the visible top of a magnified icon swallows the click and the hover.
+  readonly property real artRise: Math.max(0, root.maxIconArt - root.iconSlot + root.iconArtBottom)
 
-  // The card's own handler in dockCard-local coordinates.
-  readonly property real pointerX: cardHover.hovered
-    ? styleLogic.wavePointer(root, cardHover.point.position.x, dockCardComp.rowOffset, dockCard.width)
-    : -1e6
+  // The card's own handler, read where the wave cannot reach it, cushioned.
+  readonly property real pointerX: waveFollower.value
+  // 0..1: how much of the wave is on screen, eased on arrival and departure
+  // so touching the dock grows the row instead of snapping it (DockWaveFollower).
+  readonly property real wavePresence: waveFollower.presence
+  DockWaveFollower { id: waveFollower; dockRoot: root; hover: cardHover }
 
   readonly property int appsSlots: root.showAppsButton ? 1 : 0
   // Running apps that actually render an icon. Fully-minimized unpinned apps
@@ -365,7 +360,9 @@ Item {
   function floatingBody(fill, opacity, ink) { return styleLogic.floatingBody(root, fill, opacity, ink) }
   function popupSurface() { return styleLogic.popupSurface(root) }
   function magnifyScaleAt(homeCenter) { return styleLogic.magnifyScaleAt(root, homeCenter) }
+  function artOverhang(scale, slotHeight) { return styleLogic.artOverhang(root, scale, slotHeight) }
   function waveOffsetAt(homeCenter) { return styleLogic.waveOffsetAt(root, homeCenter) }
+  function wavePointerAt(sceneX) { return styleLogic.wavePointer(root, sceneX, dockCardComp.rowOffset, dockCardComp.x) }
 
   // ------------------------------------------------- contrast
 
@@ -919,6 +916,8 @@ Item {
   property var notifService: null
   property var _lastProcessedNotifTimestamp: 0
   property int revealDelay: 160
+  property int hideDelay: 550
+  property string revealArea: "dock"    // "dock" | "edge" (DockLayout.revealStripBox)
   property int tooltipDelay: 450
   // Least time between two wheel steps on the dock.
   property int wheelStepDelay: 150
@@ -932,7 +931,7 @@ Item {
 
   Timer {
     id: hideTimer
-    interval: 550
+    interval: root.hideDelay
     onTriggered: root.dockVisible = false
   }
 
@@ -2174,7 +2173,7 @@ Item {
     // bounce and the drag "Unpin" bubble; menus and tooltips are popups.
     // Even logical height keeps the layer origin on the physical pixel grid
     // at scale 1.5 (DockIndicator snaps to it).
-    readonly property real dockHeadroom: Style.space(56)
+    readonly property real dockHeadroom: Math.max(Style.space(56), root.artRise + Style.space(8))
     implicitHeight: {
       var h = Math.ceil((dockCardComp ? dockCardComp.dockCard.height : 64) + root.edgeGap + dockWindow.dockHeadroom)
       return h + (h % 2)
@@ -2207,20 +2206,15 @@ Item {
     Item {
       id: revealStrip
       anchors.bottom: parent.bottom
-      x: {
-        if (dockCardComp && dockCardComp.stretch) return 0
-        var cardW = (dockCardComp && dockCardComp.dockCard.width > 0) ? dockCardComp.dockCard.width : Style.space(320)
-        var targetW = Math.min(parent.width, cardW + Style.space(96))
-        if (root.placement.align === "left") return Style.gapsOut
-        if (root.placement.align === "right") return parent.width - targetW - Style.gapsOut
-        return Math.round((parent.width - targetW) / 2)
-      }
-      width: {
-        if (dockCardComp && dockCardComp.stretch) return parent.width
-        var cardW = (dockCardComp && dockCardComp.dockCard.width > 0) ? dockCardComp.dockCard.width : Style.space(320)
-        return Math.min(parent.width, cardW + Style.space(96))
-      }
-      height: (root.autohide && !root.dockVisible && !root.floatingWatch.yieldDock) ? root.revealHeight : 0
+      readonly property var box: DockLayout.revealStripBox(root.revealArea, parent.width,
+        (dockCardComp && dockCardComp.dockCard.width > 0) ? dockCardComp.dockCard.width : Style.space(320),
+        !!(dockCardComp && dockCardComp.stretch), root.placement.align, Style.gapsOut, Style.space(96),
+        Math.max(48, Style.space(48)))
+      x: box.x
+      width: box.width
+      // The card's handlers sit above the band an "edge" reveal keeps.
+      height: DockLayout.revealStripHeight(root.revealArea, root.autohide && !root.floatingWatch.yieldDock,
+        root.dockVisible, root.intelligentAutohide && !root.windowsOverlapDock, root.revealHeight, root.edgeGap + (dockCardComp ? dockCardComp.dockCard.height : 0))
       visible: height > 0
 
       HoverHandler {

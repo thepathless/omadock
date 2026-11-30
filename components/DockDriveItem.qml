@@ -37,6 +37,9 @@ Item {
     return driveArea.containsMouse ? root.zoomPeak : 1
   }
 
+  // The magnified art rises above the slot; the click area follows it.
+  readonly property real artOverhang: root ? root.artOverhang(ditem.magnifyScale, ditem.height) : 0
+
   readonly property string resolvedSource: {
     var _tv = root ? root.themeVersion : 0
     var iconName = ditem.icon || "drive-removable-media-usb"
@@ -49,6 +52,7 @@ Item {
   readonly property bool isSymbolic: resolvedSource.indexOf("symbolic") >= 0
 
   Behavior on magnifyScale {
+    enabled: !!ditem.motion && ditem.motion.hover > 0 && !(ditem.root && ditem.root.waveHover)
     NumberAnimation { duration: (ditem.motion ? ditem.motion.hover : 0); easing.type: Easing.OutQuad }
   }
 
@@ -145,6 +149,7 @@ Item {
   MouseArea {
     id: driveArea
     anchors.fill: parent
+    anchors.topMargin: -ditem.artOverhang
     hoverEnabled: true
     acceptedButtons: Qt.LeftButton | Qt.RightButton
     cursorShape: Qt.PointingHandCursor

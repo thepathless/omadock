@@ -44,7 +44,7 @@ MAX_LINES = 800
 # isAppMatch/entryFor/getCandidates to a sibling as arguments - threading the
 # model through the window scan for no saving the batch needed.
 ROOT_CEILINGS = {
-    "Dock.qml": 2378,    "DockModel.js": 1284,
+    "Dock.qml": 2372,    "DockModel.js": 1284,
 }
 
 # Rule 5: the live suites, ratcheted at the size they had when the cap was
@@ -73,6 +73,7 @@ SHELL_CEILINGS = {
     "tests/live/layout.sh": 115,
     "tests/live/label-metrics.sh": 110,
     "tests/live/headless.sh": 93,
+    "tests/live/uinput-pointer.sh": 146,
     "tests/live/config-fuzz.sh": 84,
     "tests/live/presets-support.sh": 28,
     "tests/live/common.sh": 24,

@@ -118,6 +118,7 @@ Item {
   }
 
   Behavior on magnifyScale {
+    enabled: !!item.motion && item.motion.hover > 0 && !(item.root && item.root.waveHover)
     NumberAnimation { duration: (item.motion ? item.motion.hover : 0); easing.type: Easing.OutQuad }
   }
 
@@ -462,9 +463,14 @@ Item {
     }
   }
 
+  // The art grows upward past the slot while it magnifies; the click target
+  // grows with it (DockStyleLogic.artOverhang).
+  readonly property real artOverhang: root ? root.artOverhang(item.magnifyScale, item.height) : 0
+
   MouseArea {
     id: area
     anchors.fill: parent
+    anchors.topMargin: -item.artOverhang
     hoverEnabled: true
     cursorShape: item.isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
@@ -669,14 +675,13 @@ Item {
             y: itemTooltipSurface.contentTopInset
             spacing: Style.space(3)
 
-            Text {
-              text: item.tooltipText !== "" ? item.tooltipText : item.displayName
-              textFormat: Text.PlainText
+            TooltipText {
+              fullText: item.tooltipText !== "" ? item.tooltipText : item.displayName
+              maxWidth: DockLabels.tooltipCaptionWidth(Style.space)
               color: Color.tooltip.text
               font.family: Style.font.family
               font.pixelSize: Style.font.caption
               font.bold: root ? (root.advancedTooltips && item.running) : false
-              horizontalAlignment: Text.AlignHCenter
               anchors.horizontalCenter: parent.horizontalCenter
             }
 
@@ -695,14 +700,12 @@ Item {
                   : DockTasks.statusColor(item.taskInfo ? item.taskInfo.status : "")
               }
 
-              Text {
-                text: DockTasks.chipLabel(item.taskInfo, item.mediaInfo, item.privacyInfo, Tr.t)
-                textFormat: Text.PlainText
+              TooltipText {
+                fullText: DockTasks.chipLabel(item.taskInfo, item.mediaInfo, item.privacyInfo, Tr.t)
+                maxWidth: DockLabels.tooltipCaptionWidth(Style.space) - Style.space(6) - Style.space(4)
                 color: Util.alpha(Color.tooltip.text, 0.85)
                 font.family: Style.font.family
                 font.pixelSize: Math.max(9, Style.font.caption - 2)
-                elide: Text.ElideRight
-                maximumLineCount: 1
               }
             }
 
@@ -728,18 +731,14 @@ Item {
               }
             }
 
-            Text {
+            TooltipText {
               visible: cardStack.wanted
-              width: Math.min(implicitWidth, cardStack.width)
+              fullText: (cardStack.wanted && root) ? root.windowRowLabel(item.tooltipWindows[cardStack.frontIndex]) : ""
+              maxWidth: cardStack.width
               anchors.horizontalCenter: parent.horizontalCenter
-              horizontalAlignment: Text.AlignHCenter
-              text: (cardStack.wanted && root) ? root.windowRowLabel(item.tooltipWindows[cardStack.frontIndex]) : ""
-              textFormat: Text.PlainText
               color: Util.alpha(Color.tooltip.text, 0.80)
               font.family: Style.font.family
               font.pixelSize: Math.max(10, Style.font.caption - 1)
-              elide: Text.ElideRight
-              maximumLineCount: 1
             }
 
             Repeater {

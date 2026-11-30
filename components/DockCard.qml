@@ -124,7 +124,6 @@ Item {
 
   function rowInsertIndex(rx) { return dragLogic.rowInsertIndex(root, cardWrapper, rx) }
 
-
   function handleDragDropped(aid) { return dragLogic.handleDragDropped(root, cardWrapper, aid) }
 
   // ---------------------------------------------- folder and group drags
@@ -219,13 +218,13 @@ Item {
     }
   }
 
-  // Expanded interactive hitbox: eliminates dead gaps below dockCard and adds generous hysteresis
+  readonly property real hitboxTop: Math.max(Style.space(18), root ? root.artRise + Style.space(4) : 0)
   Item {
     id: dockHitbox
     x: (root && root.placement.panel) ? 0 : -Style.space(24)
-    y: (root && root.dockVisible) ? -Style.space(18) : 0
+    y: (root && root.dockVisible) ? -cardWrapper.hitboxTop : 0
     width: dockCard.width + ((root && root.placement.panel) ? 0 : Style.space(48))
-    height: dockCard.height + ((root && root.dockVisible) ? (root.edgeGap + Style.space(18)) : 0)
+    height: dockCard.height + ((root && root.dockVisible) ? (root.edgeGap + cardWrapper.hitboxTop) : 0)
     z: -1
 
     HoverHandler {
@@ -443,6 +442,7 @@ Item {
 
     HoverHandler {
       id: cardHover
+      margin: root ? root.artRise + Style.space(4) : 0
       onHoveredChanged: if (root) root.syncVisibility()
     }
 

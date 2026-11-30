@@ -81,8 +81,12 @@ Item {
   readonly property color symbolicColor: (label.plate && label.shown) ? label.ink : (root ? root.symbolicIconColor : "#ffffff")
 
   Behavior on magnifyScale {
+    enabled: !!fitem.motion && fitem.motion.hover > 0 && !(fitem.root && fitem.root.waveHover)
     NumberAnimation { duration: (fitem.motion ? fitem.motion.hover : 0); easing.type: Easing.OutQuad }
   }
+
+  // The magnified art rises above the slot; the click area follows it.
+  readonly property real artOverhang: root ? root.artOverhang(fitem.magnifyScale, fitem.height) : 0
 
   Item {
     id: iconSlot
@@ -176,6 +180,7 @@ Item {
   DockPressDrag {
     id: area
     anchors.fill: parent
+    anchors.topMargin: -fitem.artOverhang
     hoverEnabled: true
     acceptedButtons: Qt.LeftButton | Qt.RightButton
     cursorShape: dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
