@@ -155,7 +155,12 @@ test("transitions drive the actual click and minimized-tile policy without deskt
     stepWindow: () => visible[1] || null,
     minimizeToplevel: (address) => actions.push(["minimize", address]),
     focusWindowByAddress: (address) => actions.push(["focus", address]),
-    raiseFocused: (address) => actions.push(["raise", address]),
+    // The real raiseFocused runs, so a raise is the z-order dispatch it sends.
+    luaString: (value) => String(value),
+    hyprDispatch: (lua) => {
+      const raised = /alter_zorder\(\{ mode = "top", window = "address:([^"]+)"/.exec(lua)
+      if (raised) actions.push(["raise", raised[1]])
+    },
     restoreWindow: (win) => actions.push(["restore", win.address]),
     recentParked: () => parked[0], oldestParked: () => parked[0]
   })
