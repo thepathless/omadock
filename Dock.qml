@@ -265,9 +265,9 @@ Item {
   readonly property real iconCenterOffset: -root.indicatorBand / 2
   // How far the largest artwork rises above the top of its slot. The wave
   // draws the icon upward from the slot floor, so the tile's click area, the
-  // window's input mask and the card's hover region all reach this high - or
-  // the visible top of a magnified icon swallows the click and the hover.
-  readonly property real artRise: Math.max(0, root.maxIconArt - root.iconSlot + root.iconArtBottom)
+  // window's input mask, the card's hover region and a label's callout all
+  // reach this high (DockStyleLogic.artBox) - or the visible art's top is dead.
+  readonly property real artRise: styleLogic.artBox(root, Math.max(root.zoomPeak, root.magnifyPeak)).rise
 
   // The card's own handler, read where the wave cannot reach it, cushioned.
   readonly property real pointerX: waveFollower.value
@@ -360,7 +360,7 @@ Item {
   function floatingBody(fill, opacity, ink) { return styleLogic.floatingBody(root, fill, opacity, ink) }
   function popupSurface() { return styleLogic.popupSurface(root) }
   function magnifyScaleAt(homeCenter) { return styleLogic.magnifyScaleAt(root, homeCenter) }
-  function artOverhang(scale, slotHeight) { return styleLogic.artOverhang(root, scale, slotHeight) }
+  function artBox(scale, slotHeight) { return styleLogic.artBox(root, scale, slotHeight) }
   function waveOffsetAt(homeCenter) { return styleLogic.waveOffsetAt(root, homeCenter) }
   function wavePointerAt(sceneX) { return styleLogic.wavePointer(root, sceneX, dockCardComp.rowOffset, dockCardComp.x) }
 

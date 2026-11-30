@@ -228,9 +228,10 @@ Item {
   // How far the drawn artwork's top stands above the icon box's top. Signed:
   // at magnification the artwork is taller than the box and rises past it
   // (DockItem sizes its icon by the scale; a group or folder scales its
-  // container about its bottom), while at rest it sits a few px inside.
-  readonly property real artRise: (label.root ? label.root.baseIconArt : 0) * label.iconScale
-    + (label.root ? label.root.iconArtBottom : 0) - (label.iconBox ? label.iconBox.height : 0)
+  // container about its bottom), while at rest it sits a few px inside. The
+  // box's own `top` is that geometry, from the dock's one rule for it.
+  readonly property real artRise: -(label.root
+    ? label.root.artBox(label.iconScale, label.iconBox ? label.iconBox.height : 0).top : 0)
   // The macOS callout's bottom sits a fixed 6 px above the drawn icon's top:
   // that is the rise, measured up from the box's top, plus the gap. The dock's
   // own chip keeps its clearance over the bar instead, which reserves room for

@@ -464,8 +464,8 @@ Item {
   }
 
   // The art grows upward past the slot while it magnifies; the click target
-  // grows with it (DockStyleLogic.artOverhang).
-  readonly property real artOverhang: root ? root.artOverhang(item.magnifyScale, item.height) : 0
+  // grows with it (DockStyleLogic.artBox).
+  readonly property real artOverhang: root ? root.artBox(item.magnifyScale, item.height).rise : 0
 
   MouseArea {
     id: area
