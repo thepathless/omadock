@@ -62,10 +62,14 @@
     return null
   }
 
+  function labelOf(tile) {
+    return findAll(tile, 0, isLabel, [])[0] || null
+  }
+
   // Where the drawn art is, from the same two values the dock's artBox uses:
   // baseIconArt * scale square, lifted off the icon box's bottom.
   function artOf(d, tile) {
-    var label = findAll(tile, 0, isLabel, [])[0] || null
+    var label = labelOf(tile)
     if (!label || !label.iconBox) return null
     var box = rect(label.iconBox, d)
     var art = Number(d.baseIconArt) * Number(label.iconScale)
@@ -99,6 +103,13 @@
         hoverEffect: String(d.hoverEffect || ""),
         peak: Number(d.magnifyPeak),
         hover: { card: !!(d.cardHover && d.cardHover.hovered) },
+        // The hover callout itself: the macOS look's name chip is a separate
+        // popup surface over this strip, so the suite waits for it and clicks
+        // while it is up.
+        name: (function() {
+          var l = tile ? labelOf(tile) : null
+          return l ? { progress: Number(l.progress), overlay: !!l.overlay, gap: Number(l.macGap) } : null
+        })(),
         tile: (tile && art) ? {
           id: String(tile.appId),
           rect: rect(tile, d),

@@ -58,7 +58,7 @@ SHELL_CEILINGS = {
     "tests/live/interactions.sh": 617,
     "tests/live/tasks.sh": 593,
     "tests/live/wave-frame.sh": 307,
-    "tests/live/click-edge.sh": 242,
+    "tests/live/click-edge.sh": 274,
     "tests/live/macos-tooltip.sh": 451,
     "tests/live/settings-navigation.sh": 421,
     "tests/live/presets.sh": 380,

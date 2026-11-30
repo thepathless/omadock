@@ -20,9 +20,15 @@
 #
 # so the marker file is the end-to-end proof that the click reached the tile's
 # activation and the launch path - not just that some MouseArea saw a press.
-# A second click 10px above the drawn art (still inside the card's hover, so
-# the wave stays up) must do nothing: without it, a "click anywhere opens the
-# app" would pass as well.
+#
+# Tooltips stay on, and the click waits for the hover callout: the macOS look's
+# name chip is a second popup surface floating over exactly this strip, and it
+# must not take the click (TooltipWindow carries an empty input region). The
+# negative control is a click on the callout itself, 10px above the drawn art:
+# it opens nothing and leaves the wave up. (The callout's own visibility
+# follows the tile's hover, so it closes as the pointer leaves the tile; the
+# card keeps the wave.) Without that pair, a "click anywhere opens the app"
+# would pass as well.
 #
 # Runs on a headless output against the probe's own HOME, with the dock always
 # visible (autohide off in the suite's copy) and its own wave look, so the
@@ -74,9 +80,8 @@ conf["intelligentAutohide"] = False
 conf["hoverEffect"] = "wave"
 conf["magnifyPeak"] = 1.6
 conf["animations"] = "full"
-# A hover callout is its own surface and can sit over the art's top edge; this
-# suite is about the click chain, so the row shows no tooltip.
-conf["showTooltips"] = False
+# Tooltips stay ON: the hover callout is the other surface over this strip,
+# and the click must survive it (it is display-only, an empty input region).
 json.dump(conf, open(sys.argv[2], "w"), indent=2)
 PY
 OWNER_MD5=$(owner_md5)
@@ -131,6 +136,8 @@ state() { body read "$APP_ID" 2>/dev/null; }
 jget() { python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get(sys.argv[1]))' "$1" 2>/dev/null; }
 tile_field() { python3 -c 'import json,sys; print((json.load(sys.stdin).get("tile") or {}).get(sys.argv[1]))' "$1" 2>/dev/null; }
 hovered() { python3 -c 'import json,sys; print(json.load(sys.stdin).get("hover",{}).get("card"))' 2>/dev/null; }
+name_progress() { python3 -c 'import json,sys; print((json.load(sys.stdin).get("name") or {}).get("progress"))' 2>/dev/null; }
+scale() { python3 -c 'import json,sys; print((json.load(sys.stdin).get("tile") or {}).get("scale"))' 2>/dev/null; }
 
 known=$(body prepare "$APP_ID" | jget known)
 [ "$known" = "True" ] || { fail "the dock does not know the synthetic entry ($APP_ID)"; exit 1; }
@@ -144,6 +151,10 @@ cur=$(state)
 [ "$(printf '%s' "$cur" | jget visible)" = "True" ] || fail "the probe dock is not visible on its own output"
 [ "$(printf '%s' "$cur" | jget hoverEffect)" = "wave" ] || fail "the probe look is not the wave"
 note "tile: $APP_ID, hover $(printf '%s' "$cur" | jget hoverEffect), peak $(printf '%s' "$cur" | jget peak)"
+# The icon index lands a few seconds in and can relayout the row once; a tile's
+# box is read after that (tests/live/macos-tooltip.sh waits the same way).
+sleep 6
+cur=$(state)
 
 geo=$(pointer_screen_geometry "$HEADLESS_OWNER_MONITORS") || { fail "the headless output vanished"; exit 1; }
 read -r SCREEN MX MY _MW _MH MS <<<"$geo"
@@ -170,10 +181,22 @@ for _ in $(seq 20); do
   sleep 0.2
 done
 [ "$grown" = "1" ] || { fail "the tile never magnified under the pointer"; exit 1; }
-cur=$(state)
 
-# The point under test: the drawn art's own top edge, 3px inside it.
-edge=$(printf '%s' "$cur" | python3 -c '
+# Then wait for the hover callout: the name chip is the surface that floats
+# over this strip, and the click under test has to pass through it.
+chip=0
+for _ in $(seq 30); do
+  cur=$(state)
+  python3 -c 'import json,sys; d=json.load(sys.stdin); n=d.get("name") or {}; sys.exit(0 if n.get("overlay") and n.get("progress", 0) >= 0.99 else 1)' <<<"$cur" && chip=1 && break
+  sleep 0.2
+done
+[ "$chip" = "1" ] || { fail "the hover callout never opened over the tile"; exit 1; }
+note "callout up (progress $(printf '%s' "$cur" | name_progress)), wave at $(printf '%s' "$cur" | tile_field scale)"
+
+# Two rounds on the drawn art's own top edge, 3px inside it, with the callout
+# up: the click must reach the tile through the callout every time.
+for round in 1 2; do
+  edge=$(printf '%s' "$cur" | python3 -c '
 import json, sys
 t = json.load(sys.stdin)["tile"]
 i, b = t["icon"], t["box"]
@@ -181,24 +204,25 @@ x, y = round(i["x"] + i["w"] / 2), round(i["y"] + 3)
 # 1 only when the point is really above the slot top: the strip the click used
 # to lose. Otherwise the premise (a magnified icon) is not there.
 print(x, y, 1 if y < b["y"] - 2 else 0)')
-read -r ix iy strip <<<"$edge"
-[ "$strip" = "1" ] || { fail "the art did not rise above its slot; there is no strip to click"; exit 1; }
-EX=$((LX + ix)); EY=$((LY + iy))
-note "hovered scale $(printf '%s' "$cur" | tile_field scale), art $(printf '%s' "$cur" | tile_field rise) px above its slot: clicking $EX,$EY"
+  read -r ix iy strip <<<"$edge"
+  [ "$strip" = "1" ] || { fail "round $round: the art is not above its slot (scale $(printf '%s' "$cur" | tile_field scale))"; break; }
+  EX=$((LX + ix)); EY=$((LY + iy))
+  note "round $round: art $(printf '%s' "$cur" | tile_field rise) px above its slot, clicking $EX,$EY"
+  rm -f "$MARK"
+  pointer_click "$EX" "$EY"
+  for _ in $(seq 25); do [ -f "$MARK" ] && break; sleep 0.2; done
+  if [ -f "$MARK" ]; then
+    note "round $round: the click launched the app"
+    [ "$(cat "$MARK")" = "edge" ] || fail "round $round: the marker holds something else"
+  else
+    fail "round $round: a click on the art's top edge did not open the app"
+  fi
+  sleep 0.4
+  cur=$(state)
+done
 
 echo
-echo "-- click the visible top of the magnified icon"
-pointer_click "$EX" "$EY"
-for _ in $(seq 25); do [ -f "$MARK" ] && break; sleep 0.2; done
-if [ -f "$MARK" ]; then
-  note "the click launched the app: $(cat "$MARK")"
-  [ "$(cat "$MARK")" = "edge" ] || fail "the marker holds \"$(cat "$MARK")\", not the app's own output"
-else
-  fail "a click on the art's top edge did not open the app"
-fi
-
-echo
-echo "-- a click above the drawn art does nothing"
+echo "-- a click on the callout itself opens nothing"
 rm -f "$MARK"
 pointer_move "$EX" "$((EY - 13))"
 sleep 0.4
@@ -211,8 +235,14 @@ sleep 1.2
 if [ -f "$MARK" ]; then
   fail "a click 10px above the drawn art still opened the app"
 else
-  note "no launch: the click area ends with the art plus its 4px cushion"
+  note "the callout is display-only: the click passed through it and opened nothing"
 fi
+# The click that went through the popup must not have collapsed the row.
+cur=$(state)
+[ "$(printf '%s' "$cur" | hovered)" = "True" ] || fail "a click on the callout collapsed the wave"
+python3 -c 'import json,sys; sys.exit(0 if (json.load(sys.stdin).get("tile") or {}).get("scale", 0) > 1.3 else 1)' <<<"$cur" \
+  || fail "the tile un-magnified after a click on the callout"
+note "after the click: wave $(printf '%s' "$cur" | scale), callout $(printf '%s' "$cur" | name_progress) (it left with the tile's own hover)"
 
 echo
 echo "-- the dock's log and the owner's side"
