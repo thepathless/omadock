@@ -218,7 +218,6 @@ Item {
     }
   }
 
-  // Expanded hitbox; its top carries the input mask, up to the magnified art.
   readonly property real hitboxTop: Math.max(Style.space(18), root ? root.artRise + Style.space(4) : 0)
   Item {
     id: dockHitbox
@@ -443,6 +442,7 @@ Item {
 
     HoverHandler {
       id: cardHover
+      margin: root ? root.artRise + Style.space(4) : 0
       onHoveredChanged: if (root) root.syncVisibility()
     }
 

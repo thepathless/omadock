@@ -264,9 +264,9 @@ Item {
   // things centred on the row (separators, preview tiles).
   readonly property real iconCenterOffset: -root.indicatorBand / 2
   // How far the largest artwork rises above the top of its slot. The wave
-  // draws the icon upward from the slot floor, so both the tile's click area
-  // and the window's input mask have to reach this high or the visible top of
-  // a magnified icon swallows the click.
+  // draws the icon upward from the slot floor, so the tile's click area, the
+  // window's input mask and the card's hover region all reach this high - or
+  // the visible top of a magnified icon swallows the click and the hover.
   readonly property real artRise: Math.max(0, root.maxIconArt - root.iconSlot + root.iconArtBottom)
 
   // The card's own handler, read where the wave cannot reach it, cushioned.

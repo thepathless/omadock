@@ -65,6 +65,8 @@ class ArtHitbox(unittest.TestCase):
         card = CARD.read_text(encoding="utf-8")
         self.assertRegex(card, r"hitboxTop: Math\.max\(Style\.space\(18\), root \? root\.artRise",
                          "the input mask must cover the largest magnified artwork")
+        self.assertIn("margin: root ? root.artRise + Style.space(4) : 0", card,
+                      "the card's hover region must reach the art, or the wave collapses above it")
         dock = DOCK.read_text(encoding="utf-8")
         self.assertIn("readonly property real artRise: Math.max(0, root.maxIconArt - root.iconSlot + root.iconArtBottom)",
                       dock, "artRise is the one measure of how far the art rises")
