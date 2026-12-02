@@ -103,11 +103,25 @@ BorderSurface {
     else if (cell.kind === "omarchy") dock.openDockSettingsMenu(at.x, at.y)
   }
 
+  readonly property var material: root ? root.popupSurface() : null
+  readonly property color ink: material ? material.ink : Color.menu.text
+  readonly property color surfaceColor: material ? material.surface : Color.menu.background
+  readonly property bool liquidGlass: !!root && root.showBackground && root.glassStyle === "liquid" && root.surfaceGlass > 0
+
   z: 100
-  color: Color.menu.background
-  borderSpec: Border.surfaceSpec("menu", "border", Color.menu.border, 1)
+  color: pop.liquidGlass ? pop.surfaceColor : Color.menu.background
+  borderSpec: pop.liquidGlass ? Border.flat("transparent", 1) : Border.surfaceSpec("menu", "border", Color.menu.border, 1)
   radius: Style.cornerRadius
   padding: Style.space(6)
+
+  LiquidGlassLayer {
+    anchors.fill: parent
+    z: 0.4
+    rootRef: pop.rootRef
+    radius: pop.radius
+    baseColor: pop.surfaceColor
+    strengthScale: 0.78
+  }
 
   readonly property int cols: Math.min(5, Math.max(2, Math.ceil(Math.sqrt(pop.cells.length))))
   readonly property real cellWidth: Style.space(64)

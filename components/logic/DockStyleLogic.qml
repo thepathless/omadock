@@ -136,6 +136,13 @@ QtObject {
     var lift = root.surfaceLift
     var desat = root.surfaceDesaturate
     var stability = root.surfaceStability
+    if (root.glassStyle === "liquid" && lift < 0 && desat <= 0 && stability <= 0) {
+      // Crystal-clear frosted glass tint so Hyprland's live blur and the
+      // shader's Snell edge refraction read clearly instead of turning opaque.
+      var base = (c.r < 0.04 && c.g < 0.04 && c.b < 0.04) ? Qt.color("#141822") : c
+      var a = Math.max(0.10, Math.min(0.64, opacity * (0.12 + 0.52 * root.glassTint)))
+      return Util.alpha(base, a)
+    }
     if (lift < 0 && desat <= 0 && stability <= 0) return Util.alpha(c, opacity)
     var l = lift >= 0 ? lift : c.hslLightness
     var s = c.hslSaturation * (1 - desat)
@@ -199,6 +206,11 @@ QtObject {
     }
     var ink = root.dockForeground
     var surface = floatingBody(root, fill, root.effectiveDockOpacity, ink)
+    if (root.glassStyle === "liquid") {
+      // Crystal-clear frosted glass for Start menu and dock popups while
+      // preserving floatingBody's high-contrast ink pairing over blurred desktop.
+      surface = Util.alpha(surface, Math.max(0.46, Math.min(0.76, 0.46 + 0.30 * root.glassTint)))
+    }
     var mode = String(root.folderColor || "")
     var glyph = (mode === "white" || mode === "black" || mode === "bw")
       ? symbolicColorOn(root, surface) : ink

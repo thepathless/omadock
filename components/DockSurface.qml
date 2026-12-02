@@ -31,9 +31,13 @@ BorderSurface {
     : ((root && root.dockBgColor === "none") ? effectiveBgColor
       : (root ? root.surfaceBody(effectiveBgColor, root.effectiveDockOpacity)
               : Util.alpha(effectiveBgColor, 1.0)))
+  // Liquid Glass renders its own single razor-sharp directional specular rim;
+  // keep the BorderSurface rim transparent while preserving exact layout insets.
+  readonly property bool liquidRimActive: !!root && root.showBackground && root.glassStyle === "liquid" && root.surfaceGlass > 0
   borderSpec: (root && !root.showBorder)
     ? Border.none()
-    : Border.flat(surface.effectiveBorderColor, (root && root.placement.panel) ? surface.borderWidth + " 0 0 0" : surface.borderWidth)
+    : Border.flat(surface.liquidRimActive ? "transparent" : surface.effectiveBorderColor,
+        (root && root.placement.panel) ? surface.borderWidth + " 0 0 0" : surface.borderWidth)
   radius: root ? root.cardRadius(height) : Style.cornerRadius
 
   // Gradient fill (shaders/gradient.frag): the palette's colours fading
@@ -59,19 +63,28 @@ BorderSurface {
     }
   }
 
-  // Specular glass over the fill (shaders/glass.frag): a light layer, not a
-  // tint, so the fill and the compositor's blur behind it stay the dock's own
-  // background. 0 draws nothing and keeps the surface exactly as it was.
+  // Specular glass over the fill (shaders/glass.frag) for classic glass looks,
+  // or optical Liquid Glass (shaders/liquidglass.frag via LiquidGlassLayer)
+  // when glassStyle is "liquid". 0 draws nothing and keeps the surface flat.
   Loader {
     anchors.fill: parent
     z: 0.4
-    active: root ? (root.showBackground && root.surfaceGlass > 0) : false
+    active: root ? (root.showBackground && root.glassStyle !== "liquid" && root.surfaceGlass > 0) : false
     sourceComponent: ShaderEffect {
       property real strength: root ? root.surfaceGlass : 0
       property real radius: surface.radius
       property size size: Qt.size(width, height)
       fragmentShader: Qt.resolvedUrl("../shaders/glass.frag.qsb")
     }
+  }
+
+  LiquidGlassLayer {
+    anchors.fill: parent
+    z: 0.4
+    rootRef: surface.rootRef
+    radius: surface.radius
+    panelMode: (root && root.placement.panel) ? 1.0 : 0.0
+    baseColor: surface.effectiveBgColor
   }
 
   // Film grain over the background (shaders/grain.frag), in the style of

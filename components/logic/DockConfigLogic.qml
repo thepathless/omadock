@@ -93,6 +93,15 @@ QtObject {
     // Specular sheen painted over the card fill: 0 leaves the flat surface.
     root.surfaceGlass = parsed && typeof parsed.surfaceGlass === "number"
       ? Math.max(0, Math.min(1, parsed.surfaceGlass)) : 0
+    // Glass shader mode ("off", "classic", "liquid"), edge refraction,
+    // frosted tint density, and dynamic pointer-reactive specular toggle.
+    root.glassStyle = (parsed && (parsed.glassStyle === "liquid" || parsed.glassStyle === "classic"))
+      ? parsed.glassStyle : "off"
+    root.glassRefraction = parsed && typeof parsed.glassRefraction === "number" && isFinite(parsed.glassRefraction)
+      ? Math.max(0, Math.min(1, parsed.glassRefraction)) : 0.65
+    root.glassTint = parsed && typeof parsed.glassTint === "number" && isFinite(parsed.glassTint)
+      ? Math.max(0, Math.min(1, parsed.glassTint)) : 0.35
+    root.glassDynamic = parsed ? parsed.glassDynamic !== false : true
     // The material's body: its own lightness (-1 keeps the fill's), how far its
     // chroma is pulled to neutral, and how much of the card it is rather than
     // the backdrop. All three at rest leave the surface exactly as it was.
@@ -290,6 +299,10 @@ QtObject {
     conf.iconMargin = root.iconMargin
     conf.iconBaseline = root.iconBaseline
     conf.surfaceGlass = root.surfaceGlass
+    conf.glassStyle = root.glassStyle
+    conf.glassRefraction = root.glassRefraction
+    conf.glassTint = root.glassTint
+    conf.glassDynamic = root.glassDynamic
     if (root.surfaceLift >= 0) conf.surfaceLift = root.surfaceLift
     else delete conf.surfaceLift
     if (root.surfaceDesaturate > 0) conf.surfaceDesaturate = root.surfaceDesaturate
