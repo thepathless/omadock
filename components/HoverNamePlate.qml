@@ -83,6 +83,16 @@ BorderSurface {
   color: chip.fill
   borderSpec: chip.mac ? Border.none() : Border.flat(Util.alpha(chip.ink, 0.14), 1)
 
+  LiquidGlassLayer {
+    anchors.fill: parent
+    z: 0.4
+    rootRef: chip.mac ? null : chip.rootRef
+    radius: chip.radius
+    baseColor: chip.fill
+    strengthScale: 0.65
+    interactive: false
+  }
+
   // Lifted off the wallpaper it floats over.
   layer.enabled: true
   layer.effect: MultiEffect {

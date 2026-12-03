@@ -55,6 +55,7 @@ Item {
       Quickshell.execDetached(["omarchy-menu", "toggle", "root"])
     } else if (gridLoader.item) {
       gridHost.syncIconIndex()
+      gridHost.syncGridGlass()
       gridLoader.item.toggle()
     } else {
       gridHost.pendingOpen = true
@@ -207,6 +208,133 @@ Item {
     function onIconIndexChanged() { gridHost.syncIconIndex() }
   }
 
+  property var glassDock: null
+  property var gridDecor: null
+
+  function glassColorFor(orig, tint, baseAlpha) {
+    var c = Qt.color(orig)
+    var darkLift = (c.r < 0.04 && c.g < 0.04 && c.b < 0.04)
+    var r = darkLift ? 0.078 : c.r
+    var g = darkLift ? 0.094 : c.g
+    var b = darkLift ? 0.133 : c.b
+    var t = (typeof tint === "number" && isFinite(tint)) ? tint : 0.35
+    var a = Math.max(baseAlpha, Math.min(0.86, baseAlpha + 0.28 * t))
+    return Qt.rgba(r, g, b, a)
+  }
+
+  function attachGridGlass(gridRoot) {
+    gridHost.gridDecor = null
+    if (!gridRoot || !gridRoot.data) return
+    var overlay = null
+    for (var i = 0; i < gridRoot.data.length; i++) {
+      var obj = gridRoot.data[i]
+      if (obj && obj.contentItem !== undefined && obj.shown !== undefined) {
+        overlay = obj
+        break
+      }
+    }
+    if (!overlay || !overlay.contentItem || !overlay.contentItem.children) return
+    var scrim = null
+    var foundSurfaces = []
+    var kids = overlay.contentItem.children
+    for (var j = 0; j < kids.length; j++) {
+      var child = kids[j]
+      if (!child) continue
+      if (child.borderSpec !== undefined && child.contentTopInset !== undefined) {
+        foundSurfaces.push({
+          item: child,
+          origColor: child.color,
+          origBorder: child.borderSpec,
+          borderWidth: (child.borderSpec && child.borderSpec.widths && typeof child.borderSpec.widths.top === "number")
+            ? child.borderSpec.widths.top : 1,
+          baseAlpha: foundSurfaces.length === 0 ? 0.58 : 0.66,
+          layer: null
+        })
+      } else if (!scrim && child.color !== undefined && child.borderSpec === undefined) {
+        scrim = child
+      }
+    }
+    if (foundSurfaces.length === 0) return
+    var comp = Qt.createComponent(Qt.resolvedUrl("LiquidGlassLayer.qml"))
+    if (comp.status === Component.Ready) {
+      for (var k = 0; k < foundSurfaces.length; k++) {
+        var entry = foundSurfaces[k]
+        var layerObj = comp.createObject(entry.item, {
+          "anchors.fill": entry.item,
+          "z": 5,
+          "requireDockBackground": false,
+          "rootRef": Qt.binding(function() { return gridHost.glassDock }),
+          "radius": Qt.binding((function(target) { return function() { return target.radius } })(entry.item)),
+          "baseColor": entry.origColor,
+          "strengthScale": k === 0 ? 0.80 : 0.72
+        })
+        if (layerObj) {
+          layerObj.baseColor = Qt.binding((function(l) { return function() { return l.menuBackground } })(layerObj))
+          entry.layer = layerObj
+        }
+      }
+    }
+    gridHost.gridDecor = {
+      scrim: scrim,
+      origScrim: scrim ? scrim.color : null,
+      applied: false,
+      surfaces: foundSurfaces
+    }
+  }
+
+  function syncGridGlass() {
+    var list = gridHost.dockList()
+    var d = list.length > 0 ? list[0] : null
+    if (gridHost.glassDock !== d) gridHost.glassDock = d
+    var decor = gridHost.gridDecor
+    if (!decor) return
+    var liquidOn = !!(d && d.glassStyle === "liquid" && d.surfaceGlass > 0)
+    if (!liquidOn && !decor.applied) return
+    decor.applied = liquidOn
+    var bridge = (decor.surfaces.length > 0) ? decor.surfaces[0].layer : null
+    if (decor.scrim) {
+      // Keep scrim alpha below Hyprland's overlay ignore_alpha (0.30) so
+      // only the app grid card blurs, keeping the desktop scrim crisp.
+      if (liquidOn) decor.scrim.color = Qt.rgba(0, 0, 0, 0.22)
+      else if (bridge) decor.scrim.color = Qt.binding((function(l) { return function() { return l.menuScrim } })(bridge))
+      else decor.scrim.color = decor.origScrim
+    }
+    for (var i = 0; i < decor.surfaces.length; i++) {
+      var s = decor.surfaces[i]
+      if (liquidOn) {
+        s.item.color = Qt.binding((function(entryRef) {
+          return function() {
+            var dock = gridHost.glassDock
+            var base = entryRef.layer ? entryRef.layer.menuBackground : entryRef.origColor
+            var tint = dock ? dock.glassTint : 0.35
+            return gridHost.glassColorFor(base, tint, entryRef.baseAlpha)
+          }
+        })(s))
+        if (s.origBorder && s.origBorder.widths) {
+          s.item.borderSpec = {
+            color: "transparent",
+            widths: s.origBorder.widths,
+            gradient: { colors: [], angle: 0, enabled: false }
+          }
+        }
+      } else if (s.layer) {
+        s.item.color = Qt.binding((function(l) { return function() { return l.menuBackground } })(s.layer))
+        s.item.borderSpec = Qt.binding((function(l, w) { return function() { return l.menuBorderSpec(w) } })(s.layer, s.borderWidth))
+      } else {
+        s.item.color = s.origColor
+        s.item.borderSpec = s.origBorder
+      }
+    }
+  }
+
+  Connections {
+    target: gridHost.glassDock
+    ignoreUnknownSignals: true
+    function onGlassStyleChanged() { gridHost.syncGridGlass() }
+    function onSurfaceGlassChanged() { gridHost.syncGridGlass() }
+    function onGlassTintChanged() { gridHost.syncGridGlass() }
+  }
+
   Loader {
     id: gridLoader
     active: gridHost.wanted && libraryLoader.status === Loader.Ready
@@ -215,6 +343,8 @@ Item {
     onLoaded: {
       item.appLibrary = libraryLoader.item
       item.dock = gridDock
+      gridHost.attachGridGlass(item)
+      gridHost.syncGridGlass()
       if (gridHost.pendingOpen) item.open()
       gridHost.pendingOpen = false
     }

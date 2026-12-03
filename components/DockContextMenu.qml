@@ -23,10 +23,12 @@ BorderSurface {
 
   visible: root ? (root.contextAppId !== "") : false
   z: 100
-  color: Color.menu.background
-  borderSpec: Border.surfaceSpec("menu", "border", Color.menu.border, 1)
-  radius: Style.cornerRadius
+  readonly property bool liquidGlass: !!root && root.showBackground && root.glassStyle === "liquid" && root.surfaceGlass > 0
+  color: contextMenu.liquidGlass ? contextGlass.tintedMenuFill(root.glassTint) : Color.menu.background
+  borderSpec: contextMenu.liquidGlass ? Border.flat("transparent", 1) : Border.surfaceSpec("menu", "border", Color.menu.border, 1)
+  radius: contextMenu.liquidGlass ? root.effectiveCardRadius : Style.cornerRadius
   padding: Style.space(4)
+  LiquidGlassLayer { id: contextGlass; anchors.fill: parent; z: 0.4; rootRef: contextMenu.rootRef; radius: contextMenu.radius; baseColor: Color.menu.background; strengthScale: 0.68; interactive: false }
 
   readonly property real rowWidth: (root && root.contextAppId !== "")
     ? root.menuContentWidth(menuColumn)

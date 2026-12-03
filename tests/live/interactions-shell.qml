@@ -450,7 +450,8 @@
 
       if (step === "settings-open") {
         d.openSettingsPanel()
-        return JSON.stringify({ ok: true, open: d.settingsPanelOpen })
+        return JSON.stringify({ ok: true, open: d.settingsPanelOpen,
+          panel: (d.glassStyle === "liquid" && d.surfaceGlass > 0) ? "transparent" : String(C.Color.menu.background) })
       }
 
       // Switching a page re-evaluates the visibility-driven bindings of the

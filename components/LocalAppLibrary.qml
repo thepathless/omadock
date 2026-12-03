@@ -78,6 +78,7 @@ import "../DockIconTheme.js" as DockIconTheme
         var value = String(iconThemeProbeOut.text || "").trim().replace(/^["']|["']$/g, "")
         if (code === 0 && DockIconTheme.safeId(value)) localAppLibrary.iconTheme = value
         else localAppLibrary.useStagedIconTheme()
+        if (!localAppLibrary.hasIconIndex && !iconIndexScan.running) localAppLibrary.refreshIcons()
       }
     }
 
@@ -133,6 +134,8 @@ import "../DockIconTheme.js" as DockIconTheme
     // survives that because it consults this index first; the fallback library
     // has to do the same or it is strictly more fragile than the host.
     property var iconIndex: ({})
+    property bool hasIconIndex: false
+    property string lastIconIndexText: ""
 
     function sortedEntries(query) {
       try {
@@ -255,17 +258,22 @@ import "../DockIconTheme.js" as DockIconTheme
       launchProc.running = true
     }
 
-    // One-shot scans only: started on load and on theme changes. App-list
-    // updates only re-filter desktop entries — they do not rebuild the icon
-    // index. Nothing polls, so the dock stays at 0% CPU when idle.
+    // One-shot scans only: started on load, on theme changes, and (debounced)
+    // when desktop entries change. Nothing polls, so the dock stays at 0% CPU
+    // when idle, and unchanged cache hits skip re-parsing and dock rebuilds.
     Process {
       id: iconIndexScan
       // One collected read, parsed once: a callback per line cost ~23 600
       // GUI-thread calls on every start and theme change.
       stdout: StdioCollector { id: iconIndexOut; waitForEnd: true }
-      onExited: {
-        localAppLibrary.iconIndex = DockIcons.parseIconIndex(iconIndexOut.text)
-        localAppLibrary.appsChanged()
+      onExited: function(code) {
+        var text = String(iconIndexOut.text || "")
+        if (code === 0 && (!localAppLibrary.hasIconIndex || text !== localAppLibrary.lastIconIndexText)) {
+          localAppLibrary.hasIconIndex = true
+          localAppLibrary.lastIconIndexText = text
+          localAppLibrary.iconIndex = DockIcons.parseIconIndex(text)
+          localAppLibrary.appsChanged()
+        }
         if (localAppLibrary.rescanPending) {
           localAppLibrary.rescanPending = false
           Qt.callLater(function() { localAppLibrary.refreshIcons() })
@@ -299,13 +307,22 @@ import "../DockIconTheme.js" as DockIconTheme
     // file is absent (a probe home, a host without Omarchy's staged theme).
     Component.onCompleted: { localAppLibrary.probeTheme(); localAppLibrary.refreshThemes() }
 
-    // Desktop entry updates only need the filtered app list refreshed. The
-    // icon index is theme artwork, not .desktop metadata — rebuilding it on
-    // every ApplicationsChanged (launches, package hooks, etc.) was the CPU
-    // spike in issue #95.
+    // Coalesces bursts of app-list changes (e.g. package or Flatpak install,
+    // update, uninstall, or relocation) into one cached freshness check.
+    Timer {
+      id: iconIndexDebounce
+      interval: 750
+      onTriggered: localAppLibrary.refreshIcons()
+    }
+
+    // Refresh both desktop rows and the cached icon index when entries change,
+    // so apps installed or moved while the shell runs get their artwork live.
+    // Routine launches hit scripts/icon-index.sh's cache and exit above without
+    // re-parsing or emitting a duplicate appsChanged().
     Connections {
-      target: (rootRef.appLibrary === localAppLibrary && typeof DesktopEntries !== "undefined") ? DesktopEntries : null
+      target: (rootRef && rootRef.appLibrary === localAppLibrary && typeof DesktopEntries !== "undefined") ? DesktopEntries : null
       function onApplicationsChanged() {
+        iconIndexDebounce.restart()
         localAppLibrary.appsChanged()
       }
     }

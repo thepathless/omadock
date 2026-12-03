@@ -151,20 +151,21 @@ QtObject {
   }
 
   function updateAppGroupName(root, groupId, newName) {
-    if (!groupId || !newName) return
+    var trimmed = String(newName || "").trim()
+    if (!groupId || !trimmed) return
     var groups = root.appGroups || []
     var next = []
     for (var i = 0; i < groups.length; i++) {
       var g = groups[i]
       if (g && g.id === groupId) {
-        next.push({ id: g.id, name: newName.trim(), icon: g.icon, apps: g.apps, cols: g.cols || 3, before: g.before || "" })
+        next.push({ id: g.id, name: trimmed, icon: g.icon, apps: g.apps, cols: g.cols || 3, before: g.before || "" })
       } else {
         next.push(g)
       }
     }
     root.appGroups = next
     if (root.activeAppGroupData && root.activeAppGroupData.id === groupId) {
-      root.activeAppGroupData = Object.assign({}, root.activeAppGroupData, { name: newName.trim() })
+      root.activeAppGroupData = Object.assign({}, root.activeAppGroupData, { name: trimmed })
     }
     root.saveConfig()
   }

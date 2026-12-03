@@ -678,7 +678,7 @@ Item {
   property int cornerRadius: -1
   // Card padding; the artwork's slot ("dock"/"center"); the glass over the
   // fill; the material's lightness (surfaceLift), neutrality and stability.
-  property int dockPadding: 5; property real dockPaddingPx: -1; property string iconBaseline: "dock"; property real surfaceGlass: 0
+  property int dockPadding: 5; property real dockPaddingPx: -1; property string iconBaseline: "dock"; property real surfaceGlass: 0; property string glassStyle: "off"; property real glassRefraction: 0.65; property real glassTint: 0.35; property bool glassDynamic: true
   readonly property int dockPadPx: root.dockPaddingPx >= 0 ? Math.round(root.dockPaddingPx) : Math.round(root.dockPadding); property real surfaceLift: -1; property real surfaceDesaturate: 0; property real surfaceStability: 0
   // Running marks: "windows" (one per window) or "app" (one dot per app),
   // the dot's size in logical px, and its distance above the card's bottom
@@ -1737,7 +1737,7 @@ Item {
   }
 
   function setBlurMode(mode) { return settingsLogic.setBlurMode(root, mode) }
-
+  function setGlassStyle(style) { return settingsLogic.setGlassStyle(root, style) }
   function openSettingsPanel() { return stateLogic.openSettingsPanel(root) }
 
   function closeSettingsPanel() { return stateLogic.closeSettingsPanel(root) }

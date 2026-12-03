@@ -291,8 +291,8 @@ if [ -z "$TERM_APP" ]; then
 fi
 
 # Flat grain-free card, modal anchored at its colour: busy art can't elect the modal.
-set_cfg autohide=false showBackground=true bgColor=#101010 grain=0 labelMode=off \
-  hoverEffect=off surfaceLift=-1 surfaceDesaturate=0 surfaceStability=0 surfaceGlass=0 indicatorInset=-1
+set_cfg autohide=false showBackground=true bgColor=#101010 opacity=1 grain=0 labelMode=off \
+  hoverEffect=off surfaceLift=-1 surfaceDesaturate=0 surfaceStability=0 surfaceGlass=0 glassStyle=off indicatorInset=-1
 counts > /tmp/omadock-ind-before  # after the dock is visible: itemGeometry is empty while hidden
 open_one
 TARGET=""

@@ -227,11 +227,15 @@ PanelWindow {
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
+  readonly property bool liquidGlass: !!root && root.glassStyle === "liquid" && root.surfaceGlass > 0
+
   // ------------------------------------------------------------ scrim
 
   Rectangle {
     anchors.fill: parent
-    color: Util.alpha("#000000", 0.35)
+    // Keep scrim alpha below Hyprland's overlay ignore_alpha (0.30) in Liquid
+    // Glass mode so only the settings card blurs, leaving the backdrop crisp.
+    color: Util.alpha("#000000", panel.liquidGlass ? 0.22 : 0.35)
 
     MouseArea {
       anchors.fill: parent
@@ -317,9 +321,20 @@ PanelWindow {
     width: Math.min(parent.width - Style.space(48), Style.space(820))
     height: Math.min(parent.height - Style.space(48), Style.space(600))
     anchors.centerIn: parent
-    color: Color.menu.background
-    borderSpec: Border.surfaceSpec("menu", "border", Color.menu.border, 1)
+    color: panel.liquidGlass ? panelGlass.tintedMenuFill(panel.root ? panel.root.glassTint : 0.35) : Color.menu.background
+    borderSpec: panel.liquidGlass ? Border.flat("transparent", 1) : Border.surfaceSpec("menu", "border", Color.menu.border, 1)
     radius: Style.cornerRadius
+
+    LiquidGlassLayer {
+      id: panelGlass
+      anchors.fill: parent
+      z: 10
+      rootRef: panel.root
+      requireDockBackground: false
+      radius: card.radius
+      baseColor: Color.menu.background
+      strengthScale: 0.80
+    }
 
     // Swallow clicks so they never reach the scrim. A click on empty space
     // also cancels a group or preset rename, since it would not move focus
@@ -342,7 +357,7 @@ PanelWindow {
       y: card.contentTopInset
       width: Style.space(230)
       height: card.height - card.contentTopInset - card.contentBottomInset
-      color: Util.alpha(Color.menu.text, 0.035)
+      color: Util.alpha(Color.menu.text, panel.liquidGlass ? 0.055 : 0.035)
       radius: Math.max(0, Style.cornerRadius - 1)
 
       Column {

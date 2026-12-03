@@ -754,7 +754,7 @@ QtObject {
         }
         return
       }
-      if (visible[focusedIdx] && visible[focusedIdx].address) root.raiseFocused(visible[focusedIdx].address)
+      if (visible[focusedIdx] && visible[focusedIdx].address) raiseFocused(root, visible[focusedIdx].address)
       return
     }
 

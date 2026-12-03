@@ -29,6 +29,9 @@ const expected = {
   macOS: { layout: "dock", alignment: "center", autohide: true,
     intelligentAutohide: true, showMinimizedTiles: true, minimizeMode: "off", showAppsButton: true,
     appsButtonAction: "menu" },
+  "Liquid Glass": { layout: "dock", alignment: "center", autohide: true,
+    intelligentAutohide: true, showMinimizedTiles: true, minimizeMode: "off", showAppsButton: true,
+    appsButtonAction: "menu" },
   Windows: { layout: "panel", alignment: "taskbar", autohide: false,
     intelligentAutohide: false, showMinimizedTiles: false, minimizeMode: "active", showAppsButton: true,
     appsButtonAction: "start" }
@@ -155,7 +158,12 @@ test("transitions drive the actual click and minimized-tile policy without deskt
     stepWindow: () => visible[1] || null,
     minimizeToplevel: (address) => actions.push(["minimize", address]),
     focusWindowByAddress: (address) => actions.push(["focus", address]),
-    raiseFocused: (address) => actions.push(["raise", address]),
+    // The real raiseFocused runs, so a raise is the z-order dispatch it sends.
+    luaString: (value) => String(value),
+    hyprDispatch: (lua) => {
+      const raised = /alter_zorder\(\{ mode = "top", window = "address:([^"]+)"/.exec(lua)
+      if (raised) actions.push(["raise", raised[1]])
+    },
     restoreWindow: (win) => actions.push(["restore", win.address]),
     recentParked: () => parked[0], oldestParked: () => parked[0]
   })
@@ -210,4 +218,26 @@ test("hide delay and reveal area load clamped, default to today's dock and round
   assert.equal(odd.revealArea, "dock")
   assert.equal(root({ hideDelay: -5 }).hideDelay, 0)
   assert.equal(root({ hideDelay: "fast" }).hideDelay, 550)
+})
+
+test("Liquid Glass config keys load clamped, default cleanly, and round-trip", () => {
+  const fresh = root()
+  assert.equal(fresh.glassStyle, "off")
+  assert.equal(fresh.glassRefraction, 0.65)
+  assert.equal(fresh.glassTint, 0.35)
+  assert.equal(fresh.glassDynamic, true)
+  const custom = root({ glassStyle: "liquid", surfaceGlass: 0.9, glassRefraction: 0.8, glassTint: 0.25, glassDynamic: false })
+  assert.equal(custom.glassStyle, "liquid")
+  assert.equal(custom.glassRefraction, 0.8)
+  assert.equal(custom.glassTint, 0.25)
+  assert.equal(custom.glassDynamic, false)
+  const saved = plain(ctx.buildConfig(custom, {}))
+  assert.equal(saved.glassStyle, "liquid")
+  assert.equal(saved.glassRefraction, 0.8)
+  assert.equal(saved.glassTint, 0.25)
+  assert.equal(saved.glassDynamic, false)
+  const clamped = root({ glassStyle: "unknown", glassRefraction: 4, glassTint: -1 })
+  assert.equal(clamped.glassStyle, "off")
+  assert.equal(clamped.glassRefraction, 1)
+  assert.equal(clamped.glassTint, 0)
 })

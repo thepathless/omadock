@@ -102,6 +102,31 @@ var SHIPPED = [
     }
   },
   {
+    id: "builtin_liquid_glass",
+    name: "Liquid Glass",
+    // macOS Tahoe-inspired optical Liquid Glass shelf: live Hyprland blur with
+    // curved-edge refraction, subtle chromatic rim, pointer-reactive specular
+    // highlight, wave magnification, and matching translucent popups.
+    setup: { layout: "dock", alignment: "center", autohide: true, intelligentAutohide: true, showMinimizedTiles: true, minimizeMode: "off", showAppsButton: true, appsButtonAction: "menu" },
+    look: {
+      showBackground: true, bgColor: "theme", bgFill: "solid", opacity: 0.56,
+      blur: "on", blurSize: 10,
+      glassStyle: "liquid", surfaceGlass: 0.9, glassRefraction: 0.72, glassTint: 0.34, glassDynamic: true,
+      showShadow: true, shadowStrength: 0.38,
+      showBorder: true, borderWidth: 1, borderOpacity: 0.35,
+      shape: "rounded", cornerRadius: 24,
+      dockPaddingPx: 7, iconBaseline: "center", iconMargin: 8.5,
+      iconSize: 46, itemSpacing: 1, sectionSpacing: 14,
+      iconStyle: "original", iconTint: "text", iconContrast: 0, iconStrength: 1,
+      indicatorMode: "windows", indicatorSize: 4, indicatorInset: 4, indicatorShape: "rounded",
+      hoverEffect: "wave", magnifyPeak: 1.5, magnifyReach: 3.2, launchBounce: true,
+      dividerGeometry: "classic", dividerStyle: "custom", dividerWidth: 1.0, dividerHeight: 50, dividerOpacity: 0.22,
+      labelMode: "hover", labelBackground: "pill", labelShape: "pill", labelFont: "sans",
+      labelSize: "medium", labelWeight: "regular", labelReveal: "slide", labelColor: "auto",
+      folderColor: "theme"
+    }
+  },
+  {
     id: "builtin_whitesur",
     name: "WhiteSur",
     // The same behaviour as the macOS look: focus/cycle on click, minimized

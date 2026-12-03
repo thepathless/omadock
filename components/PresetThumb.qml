@@ -153,10 +153,27 @@ Item {
           fragmentShader: Qt.resolvedUrl("../shaders/gradient.frag.qsb")
         }
       }
+      Loader {
+        anchors.fill: parent
+        active: thumb.showBg && Number(thumb.val("surfaceGlass", thumb.val("glassStyle", "off") === "liquid" ? 0.9 : 0)) > 0
+        sourceComponent: ShaderEffect {
+          readonly property bool isLiquid: thumb.val("glassStyle", "off") === "liquid"
+          property real strength: Number(thumb.val("surfaceGlass", isLiquid ? 0.9 : 0))
+          property real refraction: Number(thumb.val("glassRefraction", 0.65))
+          property real lightMode: thumb.dock && thumb.dock.isLight(thumb.fillColor) ? 1.0 : 0.0
+          property real radius: thumb.radiusFor(height)
+          property real panelMode: 0.0
+          property real pointerActive: 0.0
+          property size size: Qt.size(width, height)
+          property point pointer: Qt.point(width * 0.5, height * 0.35)
+          fragmentShader: Qt.resolvedUrl(isLiquid ? "../shaders/liquidglass.frag.qsb" : "../shaders/glass.frag.qsb")
+        }
+      }
       Rectangle {
         anchors.fill: parent
         radius: parent.r
         color: "transparent"
+        visible: !(thumb.showBg && thumb.val("glassStyle", "off") === "liquid" && Number(thumb.val("surfaceGlass", 0.9)) > 0)
         border.width: thumb.borderW
         border.color: Util.alpha(thumb.fg, thumb.rimAlpha)
       }

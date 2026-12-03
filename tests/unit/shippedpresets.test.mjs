@@ -251,3 +251,15 @@ test("a key-for-key tie goes to the saved preset, not the shipped row", () => {
   assert.equal(ctx.activeId(list, plain(ctx.pickLook({ grain: 0.9 })), ctx.lookIncludes), "")
   assert.equal(ctx.activeId([], plain(ctx.pickLook({})), ctx.lookIncludes), "")
 })
+
+test("Liquid Glass preset ships with optical shader settings and live blur", () => {
+  const lg = merged([]).find((p) => p.name === "Liquid Glass")
+  assert.ok(lg, "Liquid Glass preset ships")
+  assert.equal(lg.id, "builtin_liquid_glass")
+  assert.equal(lg.look.glassStyle, "liquid")
+  assert.equal(lg.look.blur, "on")
+  assert.equal(lg.look.glassDynamic, true)
+  assert.ok(lg.look.surfaceGlass > 0.5)
+  assert.ok(lg.look.glassRefraction > 0.5)
+  assert.equal(ctx.activeId(merged([]), plain(lg.look), ctx.lookIncludes, lg.setup), lg.id)
+})

@@ -103,11 +103,25 @@ BorderSurface {
     else if (cell.kind === "omarchy") dock.openDockSettingsMenu(at.x, at.y)
   }
 
+  readonly property var material: root ? root.popupSurface() : null
+  readonly property color ink: material ? material.ink : Color.menu.text
+  readonly property color surfaceColor: material ? material.surface : Color.menu.background
+  readonly property bool liquidGlass: !!root && root.showBackground && root.glassStyle === "liquid" && root.surfaceGlass > 0
+
   z: 100
-  color: Color.menu.background
-  borderSpec: Border.surfaceSpec("menu", "border", Color.menu.border, 1)
+  color: pop.liquidGlass ? pop.surfaceColor : Color.menu.background
+  borderSpec: pop.liquidGlass ? Border.flat("transparent", 1) : Border.surfaceSpec("menu", "border", Color.menu.border, 1)
   radius: Style.cornerRadius
   padding: Style.space(6)
+
+  LiquidGlassLayer {
+    anchors.fill: parent
+    z: 0.4
+    rootRef: pop.rootRef
+    radius: pop.radius
+    baseColor: pop.surfaceColor
+    strengthScale: 0.78
+  }
 
   readonly property int cols: Math.min(5, Math.max(2, Math.ceil(Math.sqrt(pop.cells.length))))
   readonly property real cellWidth: Style.space(64)
@@ -135,7 +149,7 @@ BorderSurface {
         Rectangle {
           anchors.fill: parent
           radius: Style.cornerRadius
-          color: cellArea.containsMouse ? Util.alpha(Color.menu.text, 0.08) : "transparent"
+          color: cellArea.containsMouse ? Util.alpha(pop.ink, 0.08) : "transparent"
           Behavior on color { ColorAnimation { duration: pop.motion ? pop.motion.fast : 0 } }
         }
         Column {
@@ -149,8 +163,7 @@ BorderSurface {
             source: cellItem.modelData.icon
             renderSize: Style.space(36)
             iconStyle: pop.root ? pop.root.iconStyle : "original"
-            // The popup sits on the menu surface, not the dock card.
-            tint: pop.root ? pop.root.tintFor(pop.root.iconTint, Color.menu.text, Color.menu.background) : Color.menu.text
+            tint: pop.root ? pop.root.tintFor(pop.root.iconTint, pop.ink, pop.liquidGlass ? pop.surfaceColor : Color.menu.background) : pop.ink
             grid: pop.root ? pop.root.iconGrid : 16
             outputScale: pop.root ? pop.root.outputScale : 1
             contrast: pop.root ? pop.root.iconContrast : 0
@@ -162,7 +175,7 @@ BorderSurface {
             width: parent.width
             text: cellItem.modelData.title
             textFormat: Text.PlainText
-            color: Color.menu.text
+            color: pop.ink
             font.family: Style.font.family
             font.pixelSize: Math.max(9, Style.font.caption - 1)
             horizontalAlignment: Text.AlignHCenter
