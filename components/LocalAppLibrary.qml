@@ -78,6 +78,7 @@ import "../DockIconTheme.js" as DockIconTheme
         var value = String(iconThemeProbeOut.text || "").trim().replace(/^["']|["']$/g, "")
         if (code === 0 && DockIconTheme.safeId(value)) localAppLibrary.iconTheme = value
         else localAppLibrary.useStagedIconTheme()
+        if (!localAppLibrary.hasIconIndex && !iconIndexScan.running) localAppLibrary.refreshIcons()
       }
     }
 

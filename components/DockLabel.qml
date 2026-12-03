@@ -159,18 +159,31 @@ Item {
   // switches at once. Never during a drag.
   property bool dwelled: false
   readonly property bool dragFree: label.root ? !label.root.dockDragActive : true
+  readonly property bool popupOpen: !!label.root && (label.root.contextAppId !== ""
+    || label.root.activeStackFolder !== ""
+    || label.root.activeAppGroupId !== ""
+    || (!!label.root.appsMenuHost && label.root.appsMenuHost.open)
+    || (!!label.root.fitHostRef && label.root.fitHostRef.overflowOpen))
   readonly property bool wantOpen: label.shown && !label.folded
-    && (!label.style.hover || (label.hovered && label.dwelled && label.dragFree))
+    && (!label.style.hover || (label.hovered && label.dwelled && label.dragFree && !label.popupOpen))
   // The macOS callout is a tooltip, so it waits the dock's tooltip delay
   // (450 ms by default, user-settable) instead of the 150 ms name dwell. A
   // label already up hands over at once either way, so the delay a fresh
   // callout uses is kept apart from the hand-over's 1 ms.
   readonly property int baseDelay: (label.root && label.macChip) ? label.root.tooltipDelay : 150
   readonly property int hoverDelay: (label.root && label.root.labelsOpen > 0) ? 1 : label.baseDelay
+  onPopupOpenChanged: {
+    if (label.popupOpen) {
+      dwell.stop()
+      label.dwelled = false
+    } else if (label.hovered && !label.dwelled) {
+      dwell.restart()
+    }
+  }
   Timer {
     id: dwell
     interval: label.hoverDelay
-    onTriggered: label.dwelled = true
+    onTriggered: if (!label.popupOpen) label.dwelled = true
   }
 
   // Counted while open or closing, so the next icon skips the dwell.
@@ -189,7 +202,7 @@ Item {
   // the drop gap held for it (DockLift). Names do not move otherwise then.
   readonly property bool _landing: !!label.root && !!label.root.dockCard && !!label.root.dockCard.liftRef && label.root.dockCard.liftRef.phase !== ""
   Behavior on progress {
-    enabled: !label._landing
+    enabled: !label._landing && !(!!label.style && label.style.hover && label.popupOpen)
     NumberAnimation { duration: (label.motion && (label.motion.layout || !label.foldable) ? label.motion.base : 0); easing.type: Easing.OutCubic }
   }
   property real nameFade: label.wantOpen ? 1 : 0

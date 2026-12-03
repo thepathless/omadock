@@ -68,13 +68,13 @@ QtObject {
     root.dropBeforeId = ""
     root.dragPointerX = mx
     root.dragPointerY = my
-    var lift = cardWrapper.liftOf()
+    var lift = card.liftOf()
     if (lift) lift.move(mx, my)
 
     // Only a pin can be taken off, by pulling it up off the dock or over to
     // the running apps; a running app that is not pinned stays.
     root.dragRemoveArmed = root.dragSourceGroupId === "" && DockPins.isPinned(root.pinnedIds, aid)
-      && (cardWrapper.offDockAt(my) || cardWrapper.overRunningAt(mx - card.row.x))
+      && (card.offDockAt(my) || card.overRunningAt(mx - card.row.x))
     if (root.dragRemoveArmed) {
       if (lift) lift.dwell("")
       return
@@ -156,7 +156,7 @@ QtObject {
   function stickyRowIndex(root, card, rx) {
     var slots = card.liveSlots(card.pinnedRowRepeater)
     if (slots.length === 0) return -1
-    return stickyIndex(root, slots, rx, root.dropRowIndex, cardWrapper.rowInsertIndex(rx),
+    return stickyIndex(root, slots, rx, root.dropRowIndex, card.rowInsertIndex(rx),
       function(slot) { return slot.child.item ? (slot.child.item.dropGap || 0) : 0 })
   }
 
@@ -178,7 +178,7 @@ QtObject {
 
   function handleDragDropped(root, card, aid) {
     if (!root) return
-    var lift = cardWrapper.liftOf()
+    var lift = card.liftOf()
     // Out of an opened group the copy is the app's icon (DockLift.beginIcon):
     // the room its gap holds goes to the app's new slot, so a drop that
     // pins it lands at once; any other lets the gap ease shut.
@@ -280,9 +280,9 @@ QtObject {
     if (!root) return
     root.dragPointerX = mx
     root.dragPointerY = my
-    var lift = cardWrapper.liftOf()
+    var lift = card.liftOf()
     if (lift) lift.move(mx, my)
-    root.dragRemoveArmed = cardWrapper.offDockAt(my)
+    root.dragRemoveArmed = card.offDockAt(my)
     var folders = card.liveSlots(card.foldersRepeater)
     var n = folders.length
     var first = n > 0 ? folders[0] : null
@@ -294,14 +294,14 @@ QtObject {
       root.dropFolderIndex = -1
       return
     }
-    var idx = stickyIndex(root, folders, fx, root.dropFolderIndex, cardWrapper.folderInsertIndex(rx),
+    var idx = stickyIndex(root, folders, fx, root.dropFolderIndex, card.folderInsertIndex(rx),
       function(slot) { return slot.child.gapWidth || 0 })
     root.dropFolderIndex = idx
   }
 
   function handleFolderDragDropped(root, card, path) {
     if (!root) return
-    var lift = cardWrapper.liftOf()
+    var lift = card.liftOf()
     if (lift) lift.drop()
     var removeArmed = root.dragRemoveArmed
     var idx = root.dropFolderIndex
@@ -327,16 +327,16 @@ QtObject {
     if (!root) return
     root.dragPointerX = mx
     root.dragPointerY = my
-    var lift = cardWrapper.liftOf()
+    var lift = card.liftOf()
     if (lift) lift.move(mx, my)
-    root.dragRemoveArmed = cardWrapper.offDockAt(my)
+    root.dragRemoveArmed = card.offDockAt(my)
     var idx = root.dragRemoveArmed ? -1 : stickyRowIndex(root, card, mx - card.row.x)
     root.dropRowIndex = idx
   }
 
   function handleGroupDragDropped(root, card, gid) {
     if (!root) return
-    var lift = cardWrapper.liftOf()
+    var lift = card.liftOf()
     if (lift) lift.drop()
     var removeArmed = root.dragRemoveArmed
     var idx = root.dropRowIndex
