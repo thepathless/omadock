@@ -1,6 +1,7 @@
-import QtQuick 6.11
+import QtQuick
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../../DockLabels.js" as DockLabels
 
@@ -23,9 +24,9 @@ QtObject {
       : { small: base - 2, medium: base, large: base + 2 }
     // Auto: one black-or-white ink for every label, the one that reads best
     // where the dock is hardest for it (steadyInk over the gradient).
-    var ink = root ? steadyInk(root) : Color.bar.text
+    var ink = root ? steadyInk(root) : Commons.Color.bar.text
     if (root && root.labelColor === "theme") ink = root.dockForeground
-    else if (root && root.labelColor === "accent") ink = Color.accent
+    else if (root && root.labelColor === "accent") ink = Commons.Color.accent
     var weights = { regular: Font.Normal, medium: Font.Medium, bold: Font.Bold }
     var dockH = (root && root.dockCard) ? root.dockCard.height : 0
     // Hover labels are drawn over the neighbouring icons: always a pill,
@@ -42,7 +43,7 @@ QtObject {
       ink: ink,
       // A lighter accent: themes often fill the dock from the same palette,
       // and a plain accent glow vanishes into it.
-      glow: Qt.lighter(Color.accent, 1.6),
+      glow: Qt.lighter(Commons.Color.accent, 1.6),
       background: background,
       // The hover name's callout: the dock's own chip, or the macOS Dock's
       // (HoverNamePlate, variant "macos"): a dark translucent label that
@@ -66,8 +67,8 @@ QtObject {
   // What is behind card point (x, y): the gradient there (DockLabels.gradientAt,
   // the shader's own formula), or the flat backdrop.
   function backdropAt(root, x, y) {
-    if (!root || !root.showBackground || root.bgFill !== "gradient" || !root.dockCard) return root ? root.iconBackdropColor : Color.bar.background
-    var b = Color.bar.background
+    if (!root || !root.showBackground || root.bgFill !== "gradient" || !root.dockCard) return root ? root.iconBackdropColor : Commons.Color.bar.background
+    var b = Commons.Color.bar.background
     var cols = (root.gradientColors || []).map(function(c) { var q = Qt.color(c); return { r: q.r, g: q.g, b: q.b } })
     var g = DockLabels.gradientAt({ r: b.r, g: b.g, b: b.b }, cols, root.gradientStrength, root.dockCard.width, root.dockCard.height, x, y)
     return Qt.rgba(g.r, g.g, g.b, 1)
@@ -130,7 +131,7 @@ QtObject {
   // A dock colour as seen: over the theme background at the dock's opacity.
   function seen(root, c) {
     var a = root.showBackground ? root.effectiveDockOpacity : 0
-    var u = Color.background
+    var u = Commons.Color.background
     return { r: u.r + (c.r - u.r) * a, g: u.g + (c.g - u.g) * a, b: u.b + (c.b - u.b) * a }
   }
 

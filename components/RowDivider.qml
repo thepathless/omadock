@@ -1,6 +1,7 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
 
+import qs.Commons as Commons
 // A divider slot in the dock's row (pinned | tiles | running | folders |
 // drives). With split sections the slot is the gap between two panels and
 // draws no line. It narrows to nothing and fades its line when its section
@@ -59,7 +60,7 @@ Item {
       ? divider.cardRef.dividerTop - divider.rowY - divider.y : (divider.root ? divider.root.iconCenterOffset : 0)
     width: divider.cardRef ? divider.cardRef.dividerWidth : 1
     height: divider.root && divider.root.dividerGeometry === "long" && divider.cardRef ? divider.cardRef.dividerLength : divider.height
-    color: divider.root ? divider.root.dividerLineColor : Util.alpha(Color.bar.text, 0.25)
+    color: divider.root ? divider.root.dividerLineColor : Util.alpha(Commons.Color.bar.text, 0.25)
     opacity: divider.shown ? 1 : 0
     Behavior on opacity {
       enabled: !!divider.motion && divider.motion.fade

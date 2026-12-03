@@ -2,6 +2,14 @@
 
 All notable changes to `omadock` are documented here and published under [GitHub Releases](https://github.com/thepathless/omadock/releases).
 
+### v4.16.1 — 2026-12-03
+
+Omarchy 4.5 / 4.6+ (Qt 6.12) compatibility hardening and live notification/DND state-file synchronization.
+
+- **Qualify `qs.Commons` palette lookups (`Commons.Color`)** — adds `import qs.Commons as Commons`, replaces bare `Color.*` and `target: Color` references across 50 runtime QML files with `Commons.Color`, and switches `import QtQuick 6.11` pins to `import QtQuick`, resolving all marketplace `qt612-unqualified-color` diagnostics while tightening `tests/unit/test_qtquick_color_shadowing.py` to enforce zero unqualified `Color` references.
+- **Remove restricted cross-service polling (`third-party-service-restricted`) & sync Omarchy 4.5+ notification state** — removes `shell.serviceFor("omarchy.notifications")` / `firstPartyServiceFor("omarchy.notifications")` and the `serviceCheckTimer` startup poll (`DockNotifLogic.qml`, `Dock.qml`, reducing `Dock.qml` `2,372 → 2,332` lines), updates `dndConfigFile` to watch `~/.local/state/omarchy/notifications/quiet.json` (preserving legacy `notifications.json` fallback), and updates `scripts/notification-popups.py` to parse Omarchy 4.5+'s `live.json` array while ignoring `quiet.json` / `history.json`.
+- **Verification** — `compat-check.js` `status: "compatible"` (`0` errors, `0` warnings across 96 QML files), 349 Node + 182 Python unit tests, `node --check` ×19, `qmllint`, `i18n-en`, `security-grep`, `structure-check`, `shaders-in-sync`, `manifest-check`, `omarchy plugin validate`, `smoke-test.sh`, and zero idle CPU.
+
 ### v4.16.0 — 2026-12-03
 
 Optical Liquid Glass material, live desktop entry icon refreshes, single-window click focus fix, hover popup hardening, and refreshed documentation.

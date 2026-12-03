@@ -108,6 +108,26 @@ class PopupTests(unittest.TestCase):
                 process.terminate()
                 process.communicate(timeout=3)
 
+    def test_omarchy45_live_json_and_metadata_exclusions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            (base / 'quiet.json').write_text(json.dumps({'dnd': False}))
+            (base / 'history.json').write_text(json.dumps([{'app': 'Old', 'ts': 100.0}]))
+            (base / 'live.json').write_text(json.dumps([
+                {'key': 'abc123', 'app': 'Spotify', 'appIcon': 'spotify', 'summary': 'Now Playing', 'body': 'Track', 'ts': 1796286426.25},
+                'ignore-non-dict',
+            ]))
+            rows = popups.snapshots(folder)
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0], {
+                'app': 'Spotify',
+                'appIcon': 'spotify',
+                'summary': 'Now Playing',
+                'body': 'Track',
+                'timestamp': 1796286426.25,
+                'id': 'abc123',
+            })
+
 
 class TerminalTests(unittest.TestCase):
     def test_terminal_lookup_walks_a_bounded_parent_chain(self):

@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // The dock's background panel: fill (solid, translucent or gradient), grain
@@ -14,13 +15,13 @@ BorderSurface {
   property real borderWidth: 1.5
 
   readonly property color effectiveBgColor: {
-    if (!root) return Color.bar.background
+    if (!root) return Commons.Color.bar.background
     if (root.dockBgColor === "none") return Qt.rgba(0, 0, 0, 0.25)
-    if (root.dockBgColor === "theme" || !root.dockBgColor) return Color.bar.background
+    if (root.dockBgColor === "theme" || !root.dockBgColor) return Commons.Color.bar.background
     return root.dockBgColor
   }
 
-  readonly property color effectiveBorderColor: root ? root.rimColor : Util.alpha(Color.menu.border, 0.48)
+  readonly property color effectiveBorderColor: root ? root.rimColor : Util.alpha(Commons.Color.menu.border, 0.48)
 
   // A gradient fill is drawn by the layer below instead of the card colour.
   readonly property bool gradientFill: root ? (root.showBackground && root.bgFill === "gradient") : false
@@ -51,7 +52,7 @@ BorderSurface {
     active: surface.gradientFill
     sourceComponent: ShaderEffect {
       readonly property var palette: root ? root.gradientColors : []
-      property color base: Util.alpha(Color.bar.background, root ? root.effectiveDockOpacity : 1.0)
+      property color base: Util.alpha(Commons.Color.bar.background, root ? root.effectiveDockOpacity : 1.0)
       property color c1: palette.length > 0 ? palette[0] : "transparent"
       property color c2: palette.length > 1 ? palette[1] : c1
       property color c3: palette.length > 2 ? palette[2] : c2

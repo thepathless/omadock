@@ -1,6 +1,7 @@
-import QtQuick 6.11
+import QtQuick
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../DockIcons.js" as DockIcons
 import "../DockLabels.js" as DockLabels
@@ -104,13 +105,13 @@ BorderSurface {
   }
 
   readonly property var material: root ? root.popupSurface() : null
-  readonly property color ink: material ? material.ink : Color.menu.text
-  readonly property color surfaceColor: material ? material.surface : Color.menu.background
+  readonly property color ink: material ? material.ink : Commons.Color.menu.text
+  readonly property color surfaceColor: material ? material.surface : Commons.Color.menu.background
   readonly property bool liquidGlass: !!root && root.showBackground && root.glassStyle === "liquid" && root.surfaceGlass > 0
 
   z: 100
-  color: pop.liquidGlass ? pop.surfaceColor : Color.menu.background
-  borderSpec: pop.liquidGlass ? Border.flat("transparent", 1) : Border.surfaceSpec("menu", "border", Color.menu.border, 1)
+  color: pop.liquidGlass ? pop.surfaceColor : Commons.Color.menu.background
+  borderSpec: pop.liquidGlass ? Border.flat("transparent", 1) : Border.surfaceSpec("menu", "border", Commons.Color.menu.border, 1)
   radius: Style.cornerRadius
   padding: Style.space(6)
 
@@ -163,7 +164,7 @@ BorderSurface {
             source: cellItem.modelData.icon
             renderSize: Style.space(36)
             iconStyle: pop.root ? pop.root.iconStyle : "original"
-            tint: pop.root ? pop.root.tintFor(pop.root.iconTint, pop.ink, pop.liquidGlass ? pop.surfaceColor : Color.menu.background) : pop.ink
+            tint: pop.root ? pop.root.tintFor(pop.root.iconTint, pop.ink, pop.liquidGlass ? pop.surfaceColor : Commons.Color.menu.background) : pop.ink
             grid: pop.root ? pop.root.iconGrid : 16
             outputScale: pop.root ? pop.root.outputScale : 1
             contrast: pop.root ? pop.root.iconContrast : 0

@@ -1,4 +1,4 @@
-import QtQuick 6.11
+import QtQuick
 import "../DockLabels.js" as DockLabels
 
 // A tooltip caption that wraps inside its plate instead of stretching it.

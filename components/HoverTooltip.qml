@@ -1,6 +1,7 @@
-import QtQuick 6.11
+import QtQuick
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../DockLabels.js" as DockLabels
 
@@ -82,8 +83,8 @@ Item {
 
       BorderSurface {
         id: bubbleSurface
-        color: Color.tooltip.background
-        borderSpec: Border.surfaceSpec("tooltip", "border", Color.tooltip.border, 1)
+        color: Commons.Color.tooltip.background
+        borderSpec: Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1)
         radius: Style.cornerRadius
         padding: Style.space(4)
         width: bubbleContent.implicitWidth + contentLeftInset + contentRightInset
@@ -99,7 +100,7 @@ Item {
             id: bubbleLabel
             fullText: bubble.text
             maxWidth: DockLabels.tooltipCaptionWidth(Style.space)
-            color: Color.tooltip.text
+            color: Commons.Color.tooltip.text
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
             anchors.horizontalCenter: parent.horizontalCenter
@@ -130,7 +131,7 @@ Item {
             fullText: (cardStack.wanted && bubble.dockRoot) ? bubble.dockRoot.windowRowLabel(bubble.windows[cardStack.frontIndex]) : ""
             maxWidth: cardStack.width
             anchors.horizontalCenter: parent.horizontalCenter
-            color: Util.alpha(Color.tooltip.text, 0.80)
+            color: Util.alpha(Commons.Color.tooltip.text, 0.80)
             font.family: Style.font.family
             font.pixelSize: Math.max(10, Style.font.caption - 1)
           }

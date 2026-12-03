@@ -1,5 +1,4 @@
-import QtQuick 6.11
-
+import QtQuick
 // The wave's pointer, cushioned: the dock follows the cursor with a short lag
 // instead of taking its position on the spot (the macOS dock's slightly
 // weighted feel).

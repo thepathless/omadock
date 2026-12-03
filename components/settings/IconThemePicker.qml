@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../strings"
 import "../../DockIconTheme.js" as DockIconTheme
@@ -78,9 +79,9 @@ Column {
     options: picker.options
     showLabel: false
     enabled: !picker.installing
-    foreground: Color.menu.text
-    background: Color.menu.background
-    popupBorder: Color.menu.border
+    foreground: Commons.Color.menu.text
+    background: Commons.Color.menu.background
+    popupBorder: Commons.Color.menu.border
     fontFamily: Style.font.family
     placeholderText: Tr.t("iconTheme.search", "Search installed icon themes")
     emptyText: Tr.t("iconTheme.none", "No icon theme matches that search.")
@@ -104,7 +105,7 @@ Column {
     visible: picker.installing
     text: Tr.t("iconTheme.whiteSurBusy", "Installing WhiteSur…")
     textFormat: Text.PlainText
-    color: Util.alpha(Color.menu.text, 0.7)
+    color: Util.alpha(Commons.Color.menu.text, 0.7)
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
     wrapMode: Text.WordWrap
@@ -115,7 +116,7 @@ Column {
     visible: picker.library ? picker.library.themeError !== "" : false
     text: picker.library ? picker.library.themeError : ""
     textFormat: Text.PlainText
-    color: Color.urgent
+    color: Commons.Color.urgent
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
     wrapMode: Text.WordWrap
@@ -125,7 +126,7 @@ Column {
     width: parent.width
     text: Tr.t("iconTheme.note", "Applies to the whole desktop. Apps that are already open pick it up when they restart.")
     textFormat: Text.PlainText
-    color: Util.alpha(Color.menu.text, 0.4)
+    color: Util.alpha(Commons.Color.menu.text, 0.4)
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
     wrapMode: Text.WordWrap

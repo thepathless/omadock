@@ -1,7 +1,8 @@
-import QtQuick 6.11
+import QtQuick
 import QtQuick.Effects
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import "../DockIcons.js" as DockIcons
 
 // One entry in a folder stack's grid view: a large icon, or a preview when
@@ -21,8 +22,8 @@ Item {
   property string folderColor: "theme"
   // Set by the popup, which knows the backdrop the tile sits on.
   property color symbolicColor: "#ffffff"
-  property color textColor: Color.menu.text
-  property color selectionColor: Color.menu.selectedBackground
+  property color textColor: Commons.Color.menu.text
+  property color selectionColor: Commons.Color.menu.selectedBackground
   property var appLibrary: null
 
   signal triggered()

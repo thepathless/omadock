@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import "../DockLabels.js" as DockLabels
 
 // Where a drag inside the dock will land: the room it opens there and the
@@ -55,6 +56,6 @@ Item {
     width: Style.space(2)
     height: gap.root ? gap.root.iconSize + Style.space(4) : 36
     radius: 1
-    color: Color.accent
+    color: Commons.Color.accent
   }
 }

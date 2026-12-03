@@ -1,7 +1,8 @@
-import QtQuick 6.11
+import QtQuick
 import QtQuick.Effects
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../DockIcons.js" as DockIcons
 
@@ -118,7 +119,7 @@ Item {
         renderSize: root ? root.maxIconArt : 64
         visible: !iconContainer.themedSymbolic
         iconStyle: root ? root.iconStyle : "original"
-        tint: (root && label.plate && label.shown) ? root.plateIconTintColor : (root ? root.iconTintColor : Color.bar.text)
+        tint: (root && label.plate && label.shown) ? root.plateIconTintColor : (root ? root.iconTintColor : Commons.Color.bar.text)
         toneInvert: fitem.isSymbolic ? 1 : -1
         allowReveal: !fitem.isSymbolic
         grid: root ? root.iconGrid : 16

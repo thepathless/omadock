@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // The notification-count badge over an icon: the one mark behind the app,
@@ -16,7 +17,7 @@ Rectangle {
   property string glyph: ""
   property color badgeColor: "transparent"
   // Rim colour of the surface the badge floats over (dock card, menu).
-  property color rim: Color.bar.background
+  property color rim: Commons.Color.bar.background
 
   readonly property string badgeStyle: root ? root.badgeStyle : "count"
   readonly property bool onRight: (root ? root.badgePosition : "top-right").indexOf("left") < 0
@@ -72,7 +73,7 @@ Rectangle {
   }
   height: (badge.badgeStyle === "dot" && badge.glyph === "") ? Style.space(10) : Style.space(17)
   radius: height / 2
-  color: badge.badgeColor.a > 0 ? badge.badgeColor : (root ? root.badgeFill : Color.accent)
+  color: badge.badgeColor.a > 0 ? badge.badgeColor : (root ? root.badgeFill : Commons.Color.accent)
   border.width: 1
   border.color: badge.rim
   property bool isSecondary: false

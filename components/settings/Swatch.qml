@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // A colour swatch button for colour pickers.
@@ -16,7 +17,7 @@ Rectangle {
   height: Style.space(26)
   radius: Math.min(Style.space(6), Style.cornerRadius > 0 ? Style.space(6) : 0)
   border.width: selected || activeFocus ? 2 : 1
-  border.color: selected || activeFocus ? Color.accent : Util.alpha(Color.menu.text, 0.3)
+  border.color: selected || activeFocus ? Commons.Color.accent : Util.alpha(Commons.Color.menu.text, 0.3)
 
   Rectangle {
     visible: swatch.selected
@@ -24,7 +25,7 @@ Rectangle {
     width: Style.space(8)
     height: width
     radius: width / 2
-    color: Color.accent
+    color: Commons.Color.accent
   }
 
   MouseArea {

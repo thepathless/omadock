@@ -65,8 +65,9 @@ class PopupAndGlassGuards(unittest.TestCase):
 
         overflow = read("components/OverflowPopup.qml")
         self.assertIn("Util.alpha(pop.ink, 0.08)", overflow)
-        self.assertIn("pop.liquidGlass ? pop.surfaceColor : Color.menu.background", overflow)
+        self.assertIn("pop.liquidGlass ? pop.surfaceColor : Commons.Color.menu.background", overflow)
         self.assertNotIn("color: Color.menu.text", overflow)
+        self.assertNotIn("color: Commons.Color.menu.text", overflow)
 
     def test_hover_callout_dismisses_on_popup_open(self):
         label = read("components/DockLabel.qml")

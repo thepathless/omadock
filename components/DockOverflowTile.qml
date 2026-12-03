@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // "»": the end of a row that did not fit (DockFit.js). It stands for the
@@ -30,7 +31,7 @@ Item {
     verticalAlignment: Text.AlignVCenter
     text: "»"
     textFormat: Text.PlainText
-    color: tile.root ? (plate.visible ? plate.ink : tile.root.dockForeground) : Color.bar.text
+    color: tile.root ? (plate.visible ? plate.ink : tile.root.dockForeground) : Commons.Color.bar.text
     font.family: Style.font.family
     font.pixelSize: Math.round(width * 0.7)
     font.bold: true
@@ -43,7 +44,7 @@ Item {
     rootRef: tile.rootRef
     anchorRef: glyph
     count: tile.fit ? tile.fit.hiddenState.badges : 0
-    rim: Color.bar.background
+    rim: Commons.Color.bar.background
   }
 
   // A mark when a hidden app has windows; urgent when one asks for attention.

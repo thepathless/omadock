@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../strings"
 
@@ -36,7 +37,7 @@ Item {
   Rectangle {
     anchors.fill: parent
     radius: Style.space(8)
-    color: settingRow.highlighted ? Util.alpha(Color.accent, 0.14) : "transparent"
+    color: settingRow.highlighted ? Util.alpha(Commons.Color.accent, 0.14) : "transparent"
     Behavior on color {
       ColorAnimation { duration: 350 }
     }
@@ -59,7 +60,7 @@ Item {
       width: parent.width
       text: settingRow.shownLabel
       textFormat: Text.PlainText
-      color: Color.menu.text
+      color: Commons.Color.menu.text
       font.family: Style.font.family
       font.pixelSize: Style.font.subtitle
       elide: Text.ElideRight
@@ -69,7 +70,7 @@ Item {
       visible: settingRow.shownHint !== ""
       text: settingRow.shownHint
       textFormat: Text.PlainText
-      color: Util.alpha(Color.menu.text, 0.55)
+      color: Util.alpha(Commons.Color.menu.text, 0.55)
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
       wrapMode: Text.WordWrap
@@ -78,7 +79,7 @@ Item {
       objectName: "settings-prerequisite-" + settingRow.key
       visible: !!settingRow.dependency && settingRow.dependency.key !== ""
       text: Tr.t("settings.prerequisite", "Go to prerequisite")
-      foreground: Color.menu.text
+      foreground: Commons.Color.menu.text
       focusable: true
       bordered: true
       onClicked: settingRow.settingsPanel.gotoSetting(settingRow.dependency.key)
@@ -99,6 +100,6 @@ Item {
     anchors.bottom: parent.bottom
     width: parent.width
     height: 1
-    color: Util.alpha(Color.menu.text, 0.10)
+    color: Util.alpha(Commons.Color.menu.text, 0.10)
   }
 }

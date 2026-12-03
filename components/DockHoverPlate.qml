@@ -1,4 +1,4 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
 
 // Windows 11's taskbar feedback: a rounded wash under the button, not a

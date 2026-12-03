@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 Item {
@@ -8,8 +9,8 @@ Item {
   property string text: ""
   property string glyph: ""
   property bool checked: false
-  property color textColor: Color.menu.text
-  property color selectionColor: Color.menu.selectedBackground
+  property color textColor: Commons.Color.menu.text
+  property color selectionColor: Commons.Color.menu.selectedBackground
   property bool danger: false
   property bool isHeader: false
   property bool isWindowRow: false
@@ -42,8 +43,8 @@ Item {
     visible: !crow.isHeader
     radius: Style.cornerRadius
     color: area.containsMouse
-      ? (crow.danger ? Util.alpha(Color.urgent, 0.16) : crow.selectionColor)
-      : (crow.checked ? Util.alpha(Color.accent, 0.12) : "transparent")
+      ? (crow.danger ? Util.alpha(Commons.Color.urgent, 0.16) : crow.selectionColor)
+      : (crow.checked ? Util.alpha(Commons.Color.accent, 0.12) : "transparent")
   }
 
   Row {
@@ -71,11 +72,11 @@ Item {
         radius: width / 2
         anchors.centerIn: parent
         color: crow.winFocused
-          ? Color.accent
-          : (crow.winParked ? "transparent" : (crow.checked ? Color.accent : Util.alpha(crow.textColor, 0.45)))
+          ? Commons.Color.accent
+          : (crow.winParked ? "transparent" : (crow.checked ? Commons.Color.accent : Util.alpha(crow.textColor, 0.45)))
         border.color: crow.winFocused
-          ? Color.accent
-          : (crow.winParked ? Util.alpha(crow.textColor, 0.4) : (crow.checked ? Color.accent : "transparent"))
+          ? Commons.Color.accent
+          : (crow.winParked ? Util.alpha(crow.textColor, 0.4) : (crow.checked ? Commons.Color.accent : "transparent"))
         border.width: 1
       }
 
@@ -90,7 +91,7 @@ Item {
         text: crow.glyph !== "" ? crow.glyph : "\ue92b"
         font.family: "omarchy"
         font.pixelSize: Style.font.caption
-        color: crow.checked ? Color.accent : (crow.isHeader ? Util.alpha(crow.textColor, 0.5) : crow.textColor)
+        color: crow.checked ? Commons.Color.accent : (crow.isHeader ? Util.alpha(crow.textColor, 0.5) : crow.textColor)
       }
     }
 
@@ -103,10 +104,10 @@ Item {
       color: crow.isHeader
         ? Util.alpha(crow.textColor, 0.5)
         : (crow.checked || crow.winFocused
-            ? Color.accent
+            ? Commons.Color.accent
             : (crow.winParked
                 ? Util.alpha(crow.textColor, 0.50)
-                : (area.containsMouse && crow.danger ? Color.urgent : crow.textColor)))
+                : (area.containsMouse && crow.danger ? Commons.Color.urgent : crow.textColor)))
       font.family: Style.font.family
       font.pixelSize: crow.isHeader ? Style.font.caption : Style.font.body
       font.weight: (crow.isHeader || crow.checked || crow.winFocused) ? Font.DemiBold : Font.Normal

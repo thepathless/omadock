@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // SettingRow with a slider and value readout.
@@ -23,8 +24,8 @@ SettingRow {
   // PanelSlider reads its palette from a bar-shaped object.
   QtObject {
     id: sliderPalette
-    property color foreground: Color.menu.text
-    property color background: Color.menu.background
+    property color foreground: Commons.Color.menu.text
+    property color background: Commons.Color.menu.background
   }
 
   Row {
@@ -47,7 +48,7 @@ SettingRow {
         anchors.margins: -Style.space(3)
         visible: slider.activeFocus
         color: "transparent"
-        border.color: Color.accent
+        border.color: Commons.Color.accent
         border.width: 1
         radius: Style.cornerRadius
       }
@@ -73,7 +74,7 @@ SettingRow {
       horizontalAlignment: Text.AlignRight
       text: (slider.liveValue * sliderRow.displayScale).toFixed(sliderRow.displayDecimals) + sliderRow.suffix
       textFormat: Text.PlainText
-      color: Util.alpha(Color.menu.text, 0.55)
+      color: Util.alpha(Commons.Color.menu.text, 0.55)
       font.family: Style.font.family
       font.pixelSize: Style.font.body
     }

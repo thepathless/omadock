@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // Crisp optical Liquid Glass overlay shared by the dock panels (DockSurface)
@@ -12,7 +13,7 @@ Item {
   readonly property var root: rootRef
   property real radius: 0
   property real panelMode: 0
-  property color baseColor: Color.bar.background
+  property color baseColor: Commons.Color.bar.background
   // Multiplier over root.surfaceGlass (popups use a slightly gentler glaze).
   property real strengthScale: 1.0
   // Enables pointer-reactive specular rim glint when root.glassDynamic is on.
@@ -21,11 +22,11 @@ Item {
   // can opt out so they still wear Liquid Glass when the dock backdrop is off.
   property bool requireDockBackground: true
 
-  readonly property color menuBackground: Color.menu.background
-  readonly property color menuScrim: Color.menu.scrim
-  function menuBorderSpec(borderWidth) { return Border.surfaceSpec("menu", "border", Color.menu.border, borderWidth) }
+  readonly property color menuBackground: Commons.Color.menu.background
+  readonly property color menuScrim: Commons.Color.menu.scrim
+  function menuBorderSpec(borderWidth) { return Border.surfaceSpec("menu", "border", Commons.Color.menu.border, borderWidth) }
   function tintedMenuFill(tint) {
-    var c = Qt.color(Color.menu.background)
+    var c = Qt.color(Commons.Color.menu.background)
     var base = (c.r < 0.04 && c.g < 0.04 && c.b < 0.04) ? Qt.color("#141822") : c
     var t = (typeof tint === "number" && isFinite(tint)) ? tint : 0.35
     return Qt.rgba(base.r, base.g, base.b, Math.max(0.58, Math.min(0.84, 0.58 + 0.26 * t)))

@@ -1,7 +1,8 @@
-import QtQuick 6.11
+import QtQuick
 import QtQuick.Effects
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "logic"
 import "../DockModel.js" as DockModel
@@ -503,7 +504,7 @@ Item {
           rootRef: cardWrapper.rootRef
           homeCenter: root ? root.slotHomeCenter(0, 0, false) : 0
           glyph: "\ue900"
-          glyphColor: root ? root.dockForeground : Color.bar.text
+          glyphColor: root ? root.dockForeground : Commons.Color.bar.text
           tooltip: "Omarchy"
           onPressed: root && root.sharedState ? root.sharedState.appGrid.openLauncher() : Quickshell.execDetached(["omarchy-menu", "toggle", "root"])
           onMiddleClicked: Quickshell.execDetached(["omarchy-launch-terminal"])
@@ -756,9 +757,9 @@ Item {
     Rectangle {
       anchors.fill: parent
       visible: root ? root.externalDragOver : false
-      color: Util.alpha(Color.accent, 0.08)
+      color: Util.alpha(Commons.Color.accent, 0.08)
       radius: dockCard.radius
-      border.color: Color.accent
+      border.color: Commons.Color.accent
       border.width: 2
       z: 20
     }
@@ -769,14 +770,13 @@ Item {
       findSlot: cardWrapper.slotByLiftKey
       z: 250
     }
-
     // Over the pointer while a drag is pulled off the dock: letting go here
     // takes the item away. Styled like the hover tooltips.
     BorderSurface {
       visible: root ? root.dragRemoveArmed : false
       z: 300
-      color: Color.tooltip.background
-      borderSpec: Border.surfaceSpec("tooltip", "border", Color.tooltip.border, 1)
+      color: Commons.Color.tooltip.background
+      borderSpec: Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1)
       radius: Style.cornerRadius
       padding: Style.space(4)
       width: removeLabel.implicitWidth + contentLeftInset + contentRightInset
@@ -785,13 +785,12 @@ Item {
       // The layer is short now: keep the bubble below its top edge.
       readonly property real windowTop: -((root && root.dockWindowRef ? root.dockWindowRef.height : 0) - (root ? root.edgeGap : Style.gapsOut) - dockCard.height)
       y: Math.max(windowTop + Style.space(2), Math.round((root ? root.dragPointerY : 0) - height - Style.space(16)))
-
       Text {
         id: removeLabel
         anchors.centerIn: parent
         text: root && root.dragGroupId !== "" ? "Remove group" : "Unpin"
         textFormat: Text.PlainText
-        color: Color.tooltip.text
+        color: Commons.Color.tooltip.text
         font.family: Style.font.family
         font.pixelSize: Style.font.caption
       }

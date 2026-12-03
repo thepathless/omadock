@@ -1,4 +1,4 @@
-import QtQuick 6.11
+import QtQuick
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
@@ -7,6 +7,7 @@ import Quickshell.Hyprland
 import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "DockModel.js" as DockModel
 import "DockLabels.js" as DockLabels
@@ -395,7 +396,7 @@ Item {
   function surfaceBody(fill, opacity) { return styleLogic.surfaceBody(root, fill, opacity) }
   readonly property color dockForeground: {
     var custom = String(root.dockBgColor || "")
-    if (custom.charAt(0) !== "#") return Color.bar.text
+    if (custom.charAt(0) !== "#") return Commons.Color.bar.text
 
     // A hand-edited config can hold an invalid hex string; Qt.color() throws
     // on those, which would break this binding and take the whole dock's
@@ -405,11 +406,11 @@ Item {
       customColor = Qt.color(custom)
     } catch (e) {
       console.warn("[omadock] Invalid dock background colour, using theme:", custom, e)
-      return Color.bar.text
+      return Commons.Color.bar.text
     }
     if (root.surfaceStability > 0) return styleLogic.inkOn(root, customColor)
     var cardIsLight = root.isLight(root.fillOnBackdrop(customColor))
-    if (cardIsLight !== root.isLight(Color.bar.text)) return Color.bar.text
+    if (cardIsLight !== root.isLight(Commons.Color.bar.text)) return Commons.Color.bar.text
     return cardIsLight ? "#12100f" : "#f2efec"
   }
 
@@ -659,7 +660,7 @@ Item {
     effect: root.hoverEffect,
     motion: root.motion,
     reveal: root.iconHoverOriginal && root.iconHoverReveal,
-    glow: Color.accent
+    glow: Commons.Color.accent
   })
   property bool launchBounce: true
   property bool advancedTooltips: true
@@ -667,7 +668,7 @@ Item {
   property real dockOpacity: 1.0
   readonly property real effectiveDockOpacity: {
     if (root.dockOpacity < 0) {
-      var a = (Color.bar && Color.bar.background && typeof Color.bar.background.a === "number") ? Color.bar.background.a : 1.0
+      var a = (Commons.Color.bar && Commons.Color.bar.background && typeof Commons.Color.bar.background.a === "number") ? Commons.Color.bar.background.a : 1.0
       return (isFinite(a) && a >= 0) ? a : 1.0
     }
     return Math.max(0.0, Math.min(1.0, root.dockOpacity))
@@ -758,8 +759,8 @@ Item {
   // Best guess at the colour behind the icons: the card's fill (for a gradient,
   // its colours mixed into the base by their strength), or the theme background.
   readonly property color iconBackdropColor: {
-    var base = Color.bar.background
-    if (!root.showBackground) return Color.background
+    var base = Commons.Color.bar.background
+    if (!root.showBackground) return Commons.Color.background
     if (root.bgFill === "gradient") {
       var cols = root.gradientColors || []
       if (cols.length === 0) return base
@@ -901,10 +902,10 @@ Item {
   property string badgeStyle: "count"
   property string badgePosition: "top-right"
   property string badgeColor: "accent"
-  readonly property color badgeFill: root.badgeColor === "urgent" ? Color.urgent
-    : root.badgeColor === "neutral" ? Color.bar.text
-    : Color.accent
-  readonly property color badgeInk: root.badgeColor === "neutral" ? Color.bar.background
+  readonly property color badgeFill: root.badgeColor === "urgent" ? Commons.Color.urgent
+    : root.badgeColor === "neutral" ? Commons.Color.bar.text
+    : Commons.Color.accent
+  readonly property color badgeInk: root.badgeColor === "neutral" ? Commons.Color.bar.background
     : (root.isLight(root.badgeFill) ? "#12100f" : "#f2efec")
   property var notificationBadges: ({})
   property var notificationPopupRows: []
@@ -913,7 +914,6 @@ Item {
   property var _notifSeenOrder: []
   property bool urgentSound: true
   property string urgentSoundName: "bell"
-  property var notifService: null
   property var _lastProcessedNotifTimestamp: 0
   property int revealDelay: 160
   property int hideDelay: 550
@@ -1352,10 +1352,20 @@ Item {
 
   CappedFileView {
     id: dndConfigFile
-    path: Quickshell.env("HOME") + "/.local/state/omarchy/notifications.json"
+    path: Quickshell.env("HOME") + "/.local/state/omarchy/notifications/quiet.json"
     maxBytes: DockModel.MAX_NOTIFICATIONS_BYTES
     watchChanges: true
     onFileChanged: dndConfigFile.reload()
+    onMissing: dndConfigFile.text = ""
+  }
+
+  CappedFileView {
+    id: legacyDndConfigFile
+    path: Quickshell.env("HOME") + "/.local/state/omarchy/notifications.json"
+    maxBytes: DockModel.MAX_NOTIFICATIONS_BYTES
+    watchChanges: true
+    onFileChanged: legacyDndConfigFile.reload()
+    onMissing: legacyDndConfigFile.text = ""
   }
 
   // Own written state, loaded once at startup; nothing external edits it, so
@@ -1377,17 +1387,16 @@ Item {
   }
 
   readonly property bool isDndActive: {
-    if (root.notifService && typeof root.notifService.doNotDisturb === "boolean") {
-      return root.notifService.doNotDisturb
-    }
-    try {
-      var txt = DockModel.readCapped(dndConfigFile.text, DockModel.MAX_NOTIFICATIONS_BYTES).trim()
-      if (txt) {
+    var sources = [dndConfigFile.text, legacyDndConfigFile.text]
+    for (var i = 0; i < sources.length; i++) {
+      try {
+        var txt = DockModel.readCapped(sources[i], DockModel.MAX_NOTIFICATIONS_BYTES).trim()
+        if (!txt) continue
         var parsed = JSON.parse(txt)
         if (parsed && typeof parsed.dnd === "boolean") return parsed.dnd
+      } catch (e) {
+        console.warn("[omadock] Failed reading dnd config:", e)
       }
-    } catch (e) {
-      console.warn("[omadock] Failed reading dnd config:", e)
     }
     return false
   }
@@ -1395,7 +1404,7 @@ Item {
   // ------------------------------------------------- reactive event connections
 
   Connections {
-    target: Color
+    target: Commons.Color
     function onShellValuesChanged() { root.handleShellThemeChanged() }
     function onForegroundChanged() { root.handleShellThemeChanged() }
     function onAccentChanged() { root.handleShellThemeChanged() }
@@ -1478,23 +1487,6 @@ Item {
     }
   }
 
-  function updateNotifService() { return notifLogic.updateNotifService(root) }
-
-  // Startup retry poll for the notifications service. Self-terminates once
-  // resolved; capped at ~5s (25 ticks) so a shell that never exposes the
-  // service can't keep the event loop awake forever (zero-CPU invariant).
-  property int _notifServiceAttempts: 0
-  Timer {
-    id: serviceCheckTimer
-    interval: 200
-    repeat: true
-    running: !root.notifService && root._notifServiceAttempts < 25
-    onTriggered: {
-      root._notifServiceAttempts++
-      root.updateNotifService()
-    }
-  }
-
   function loadBadgeState() { return persistLogic.loadBadgeState(root) }
 
   function scheduleBadgeSave() { return persistLogic.scheduleBadgeSave(root) }
@@ -1505,13 +1497,12 @@ Item {
 
   function refreshNotificationBadges() { return notifLogic.refreshNotificationBadges(root) }
 
-  // Overlay plugins may not receive the first-party notification service.
-  // The shell's active-popup files offer a read-only, event-driven fallback,
-  // for the badges and for urgency on a new notification.
+  // Read-only, event-driven watcher over the shell's active notification files
+  // for dock badges, urgency bounce, and late-created quiet.json DND reloads.
   property bool _popupWatchPrimed: false
   Process {
     id: notificationPopupWatch
-    running: (root.showNotificationBadges || (root.showUrgentHint && root.urgentOnNotification)) && !root.notifService
+    running: root.showNotificationBadges || (root.showUrgentHint && root.urgentOnNotification)
     // The first snapshot after (re)start only records what is already up,
     // so a shell restart does not bounce apps for old popups.
     onRunningChanged: if (!running) root._popupWatchPrimed = false
@@ -1526,6 +1517,7 @@ Item {
           root._popupWatchPrimed = true
           root.notificationPopupRows = next
           notificationBadgeTimer.restart()
+          dndConfigFile.reload()
           if (root.showUrgentHint && root.urgentOnNotification)
             for (var i = 0; i < fresh.length; i++) root.handleNotificationReceived(fresh[i])
         } catch (e) {
@@ -1541,43 +1533,11 @@ Item {
     interval: 20
     onTriggered: root.refreshNotificationBadges()
   }
-  onNotifServiceChanged: notificationBadgeTimer.restart()
   onShowNotificationBadgesChanged: notificationBadgeTimer.restart()
 
   function handleNotificationReceived(row) { return notifLogic.handleNotificationReceived(root, row) }
 
-  Connections {
-    target: root.notifService ? root.notifService.popupModel : null
-    function onRowsInserted(parent, first, last) {
-      notificationBadgeTimer.restart()
-      var wantUrgent = root.showUrgentHint && root.urgentOnNotification
-      for (var i = first; i <= last; i++) {
-        var row = root.notifService.popupModel.get(i)
-        if (!row) continue
-        // Counted here, not on the timer: a popup that expires before the
-        // debounce still leaves its sticky badge.
-        root.processNotifRowSticky(row)
-        if (wantUrgent) root.handleNotificationReceived(row)
-      }
-    }
-    function onRowsRemoved(parent, first, last) { notificationBadgeTimer.restart() }
-    function onDataChanged(topLeft, bottomRight, roles) { notificationBadgeTimer.restart() }
-    function onModelReset() { notificationBadgeTimer.restart() }
-    function onCountChanged() {
-      notificationBadgeTimer.restart()
-      if (!root.showUrgentHint || !root.urgentOnNotification || !root.notifService || !root.notifService.popupModel) return
-      if (root.notifService.popupModel.count > 0) {
-        var row = root.notifService.popupModel.get(0)
-        if (row) {
-          root.processNotifRowSticky(row)
-          root.handleNotificationReceived(row)
-        }
-      }
-    }
-  }
-
   onShellChanged: {
-    root.updateNotifService()
     root.rescanApps()
   }
   onPinnedIdsChanged: root.refreshDock()
@@ -2240,7 +2200,7 @@ Item {
         width: revealHover.hovered ? Style.space(48) : Style.space(24)
         height: Style.space(3)
         radius: height / 2
-        color: Util.alpha(Color.bar.text, revealHover.hovered ? 0.6 : 0.25)
+        color: Util.alpha(Commons.Color.bar.text, revealHover.hovered ? 0.6 : 0.25)
         Behavior on width { NumberAnimation { duration: root.motion.fast; easing.type: Easing.OutCubic } }
         Behavior on color { ColorAnimation { duration: root.motion.fast } }
       }

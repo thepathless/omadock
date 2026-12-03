@@ -1,6 +1,7 @@
-import QtQuick 6.11
+import QtQuick
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../DockLabels.js" as DockLabels
 import "strings"
@@ -28,12 +29,12 @@ BorderSurface {
   // rule (fill, ink, body, glyph) is DockStyleLogic.popupSurface. The card's
   // own corner radius and shape (0 for a square look) are set below.
   readonly property var material: root ? root.popupSurface() : null
-  readonly property color ink: material ? material.ink : Color.menu.text
-  readonly property color surfaceColor: material ? material.surface : Color.menu.background
+  readonly property color ink: material ? material.ink : Commons.Color.menu.text
+  readonly property color surfaceColor: material ? material.surface : Commons.Color.menu.background
   readonly property color glyphColor: material ? material.glyph : "#ffffff"
 
   color: surfaceColor
-  borderSpec: !root ? Border.surfaceSpec("menu", "border", Color.menu.border, 1)
+  borderSpec: !root ? Border.surfaceSpec("menu", "border", Commons.Color.menu.border, 1)
     : !root.showBackground ? Border.flat(Util.alpha(ink, 0.45), 1)
     : root.glassStyle === "liquid" && root.surfaceGlass > 0 ? Border.flat("transparent", 1)
     : root.showBorder ? Border.flat(Util.alpha(ink, 0.14), 1)
@@ -131,7 +132,7 @@ BorderSurface {
           anchors.centerIn: parent
           text: "‹"
           textFormat: Text.PlainText
-          color: Color.accent
+          color: Commons.Color.accent
           font.family: Style.font.family
           font.pixelSize: Style.font.heading
         }

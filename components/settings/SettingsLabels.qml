@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../../DockLabels.js" as DockLabels
 import "../strings"
@@ -233,7 +234,7 @@ Column {
           text: nameRow.modelData.auto
           textFormat: Text.PlainText
           elide: Text.ElideRight
-          color: Color.menu.text
+          color: Commons.Color.menu.text
           font.family: Style.font.family
           font.pixelSize: Style.font.body
         }
@@ -246,7 +247,7 @@ Column {
           text: nameRow.storedName
           placeholderText: nameRow.modelData.auto
           maximumLength: DockLabels.MAX_LABEL_NAME
-          foreground: Color.menu.text
+          foreground: Commons.Color.menu.text
           function commit() {
             if (text !== nameRow.storedName) labelsPage.root.setLabelName(nameRow.modelData.appId, text)
           }

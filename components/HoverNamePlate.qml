@@ -1,6 +1,7 @@
-import QtQuick 6.11
+import QtQuick
 import QtQuick.Effects
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // The name a "hover" look floats above its icon: a rounded chip in its own
@@ -38,11 +39,11 @@ BorderSurface {
   // What the card's body is made of: the look's own fill (or the theme's bar
   // colour), exactly as DockSurface picks it.
   readonly property color baseFill: {
-    if (!chip.root) return Color.bar.background
+    if (!chip.root) return Commons.Color.bar.background
     var name = String(chip.root.dockBgColor || "")
     if (name === "none") return Qt.rgba(0, 0, 0, 0.25)
-    if (name === "theme" || name.length === 0) return Color.bar.background
-    try { return Qt.color(name) } catch (e) { return Color.bar.background }
+    if (name === "theme" || name.length === 0) return Commons.Color.bar.background
+    try { return Qt.color(name) } catch (e) { return Commons.Color.bar.background }
   }
 
   // The card's body, opaque, at the separation its own ink needs. The macOS
@@ -53,7 +54,7 @@ BorderSurface {
       ? chip.root.floatingBody(chip.baseFill, chip.root.effectiveDockOpacity, chip.ink)
       : Qt.rgba(0.09, 0.09, 0.10, 1.0)
   readonly property color ink: chip.mac ? "#f5f5f5"
-    : (chip.root ? chip.root.dockForeground : Color.bar.text)
+    : (chip.root ? chip.root.dockForeground : Commons.Color.bar.text)
 
   TextMetrics {
     id: measure

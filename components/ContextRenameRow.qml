@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "strings"
 
@@ -106,8 +107,8 @@ Item {
         anchors.fill: parent
         anchors.margins: Style.space(2)
         radius: Style.cornerRadius
-        color: Util.alpha(Color.menu.background, 0.5)
-        border.color: Color.accent
+        color: Util.alpha(Commons.Color.menu.background, 0.5)
+        border.color: Commons.Color.accent
         border.width: 1
 
         TextInput {
@@ -116,8 +117,8 @@ Item {
           anchors.leftMargin: Style.space(8)
           anchors.rightMargin: Style.space(8)
           verticalAlignment: TextInput.AlignVCenter
-          color: Color.menu.text
-          selectionColor: Util.alpha(Color.accent, 0.4)
+          color: Commons.Color.menu.text
+          selectionColor: Util.alpha(Commons.Color.accent, 0.4)
           font.family: Style.font.family
           font.pixelSize: Style.font.body
           maximumLength: rename.maximumLength
@@ -133,7 +134,7 @@ Item {
             visible: input.text === ""
             text: rename.placeholder
             textFormat: Text.PlainText
-            color: Util.alpha(Color.menu.text, 0.4)
+            color: Util.alpha(Commons.Color.menu.text, 0.4)
             font: input.font
             elide: Text.ElideRight
           }

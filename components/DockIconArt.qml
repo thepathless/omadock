@@ -1,8 +1,9 @@
-import QtQuick 6.11
+import QtQuick
 import QtQuick.Effects
 import Quickshell
 import qs.Commons
 
+import qs.Commons as Commons
 // One icon, drawn in the dock's icon style:
 //
 //   original  the icon as shipped
@@ -66,7 +67,7 @@ Item {
     && (art.iconStyle === "dots" || (art.iconStyle === "mono" && !art.hasCustom))
   property real revealLevel: art.showOriginal ? 1 : 0
   Behavior on revealLevel { NumberAnimation { duration: (art.motion ? art.motion.slow : 0); easing.type: Easing.InOutQuad } }
-  property color tint: Color.bar.text
+  property color tint: Commons.Color.bar.text
   // Which tone carries the ink in mono/dots: -1 follows the tint (its
   // brightness for a light tint, darkness for a dark one); 1 reads the
   // icon's dark parts, as for symbolic icons, which are dark grey templates

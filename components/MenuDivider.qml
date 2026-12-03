@@ -1,11 +1,12 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 Item {
   id: mdiv
 
-  property color ink: Color.menu.border
+  property color ink: Commons.Color.menu.border
   property real menuRowWidth: {
     var p = parent
     while (p) {
