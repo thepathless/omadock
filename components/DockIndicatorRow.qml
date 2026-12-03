@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../DockMarks.js" as DockMarks
 import "../DockMarkGeometry.js" as DockMarkGeometry
@@ -181,7 +182,7 @@ Item {
       width: DockMarkGeometry.pillWidth(Style.space, overflowText.implicitWidth)
       height: DockMarkGeometry.pillHeight(Style.space)
       radius: (marks.root && marks.root.indicatorSquare) ? 0 : height / 2
-      color: Util.alpha(marks.root ? marks.root.dockForeground : Color.bar.text, 0.20)
+      color: Util.alpha(marks.root ? marks.root.dockForeground : Commons.Color.bar.text, 0.20)
       border.color: Qt.rgba(0, 0, 0, 0.35)
       border.width: 1
 
@@ -190,7 +191,7 @@ Item {
         anchors.centerIn: parent
         text: "+" + (marks.plan.total - marks.plan.dots)
         textFormat: Text.PlainText
-        color: marks.markInk.a > 0 ? marks.markInk : (marks.root ? marks.root.dockForeground : Color.bar.text)
+        color: marks.markInk.a > 0 ? marks.markInk : (marks.root ? marks.root.dockForeground : Commons.Color.bar.text)
         font.family: Style.font.family
         font.pixelSize: Math.max(7, Style.font.caption - 4)
         font.bold: true

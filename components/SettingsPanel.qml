@@ -1,8 +1,9 @@
-import QtQuick 6.11
+import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../SettingsSearch.js" as SettingsSearch
 import "settings"
@@ -321,8 +322,8 @@ PanelWindow {
     width: Math.min(parent.width - Style.space(48), Style.space(820))
     height: Math.min(parent.height - Style.space(48), Style.space(600))
     anchors.centerIn: parent
-    color: panel.liquidGlass ? panelGlass.tintedMenuFill(panel.root ? panel.root.glassTint : 0.35) : Color.menu.background
-    borderSpec: panel.liquidGlass ? Border.flat("transparent", 1) : Border.surfaceSpec("menu", "border", Color.menu.border, 1)
+    color: panel.liquidGlass ? panelGlass.tintedMenuFill(panel.root ? panel.root.glassTint : 0.35) : Commons.Color.menu.background
+    borderSpec: panel.liquidGlass ? Border.flat("transparent", 1) : Border.surfaceSpec("menu", "border", Commons.Color.menu.border, 1)
     radius: Style.cornerRadius
 
     LiquidGlassLayer {
@@ -332,7 +333,7 @@ PanelWindow {
       rootRef: panel.root
       requireDockBackground: false
       radius: card.radius
-      baseColor: Color.menu.background
+      baseColor: Commons.Color.menu.background
       strengthScale: 0.80
     }
 
@@ -357,7 +358,7 @@ PanelWindow {
       y: card.contentTopInset
       width: Style.space(230)
       height: card.height - card.contentTopInset - card.contentBottomInset
-      color: Util.alpha(Color.menu.text, panel.liquidGlass ? 0.055 : 0.035)
+      color: Util.alpha(Commons.Color.menu.text, panel.liquidGlass ? 0.055 : 0.035)
       radius: Math.max(0, Style.cornerRadius - 1)
 
       Column {
@@ -368,7 +369,7 @@ PanelWindow {
         Text {
           text: "omadock"
           textFormat: Text.PlainText
-          color: Color.menu.text
+          color: Commons.Color.menu.text
           font.family: Style.font.family
           font.pixelSize: Style.font.heading
           font.bold: true
@@ -376,7 +377,7 @@ PanelWindow {
         Text {
           text: Tr.t("panel.title", "Dock settings")
           textFormat: Text.PlainText
-          color: Util.alpha(Color.menu.text, 0.55)
+          color: Util.alpha(Commons.Color.menu.text, 0.55)
           font.family: Style.font.family
           font.pixelSize: Style.font.caption
           bottomPadding: Style.spacing.xxl
@@ -386,7 +387,7 @@ PanelWindow {
           id: searchField
           width: parent.width
           placeholderText: Tr.t("panel.search", "Search settings")
-          foreground: Color.menu.text
+          foreground: Commons.Color.menu.text
           objectName: "settings-search"
           onTextChanged: { panel.searchCursor = 0; panel.searchHits = text.trim() === "" ? [] : SettingsSearch.searchSettings(text, null, null, panel.searchLabel) }
           Keys.onDownPressed: panel.searchCursor = Math.min(panel.searchHits.length - 1, panel.searchCursor + 1)
@@ -411,11 +412,11 @@ PanelWindow {
               Keys.onReturnPressed: panel.gotoSetting(hitRow.modelData.key)
               Keys.onSpacePressed: panel.gotoSetting(hitRow.modelData.key)
               border.width: activeFocus || panel.searchCursor === index ? 1 : 0
-              border.color: Color.accent
+              border.color: Commons.Color.accent
               width: searchResults.width
               height: Style.space(32)
               radius: Style.cornerRadius > 0 ? Style.space(6) : 0
-              color: hitMouse.containsMouse ? Util.alpha(Color.menu.text, 0.07) : "transparent"
+              color: hitMouse.containsMouse ? Util.alpha(Commons.Color.menu.text, 0.07) : "transparent"
 
               Text {
                 anchors.left: parent.left
@@ -426,7 +427,7 @@ PanelWindow {
                 text: hitRow.modelData.label
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
-                color: Color.menu.text
+                color: Commons.Color.menu.text
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
               }
@@ -437,7 +438,7 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 text: panel.pageLabelOf(hitRow.modelData.page)
                 textFormat: Text.PlainText
-                color: Util.alpha(Color.menu.text, 0.55)
+                color: Util.alpha(Commons.Color.menu.text, 0.55)
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
               }
@@ -457,7 +458,7 @@ PanelWindow {
             bottomPadding: Style.spacing.sm
             text: Tr.t("panel.noMatches", "No matches")
             textFormat: Text.PlainText
-            color: Util.alpha(Color.menu.text, 0.55)
+            color: Util.alpha(Commons.Color.menu.text, 0.55)
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
           }
@@ -474,7 +475,7 @@ PanelWindow {
             activeFocusOnTab: true
             readonly property bool current: panel.page === modelData.id
             border.width: activeFocus ? 1 : 0
-            border.color: Color.accent
+            border.color: Commons.Color.accent
             Keys.onReturnPressed: panel.navigate(modelData.id)
             Keys.onSpacePressed: panel.navigate(modelData.id)
             Keys.onDownPressed: { var next = navRepeater.itemAt((index + 1) % panel.pages.length); next.forceActiveFocus(); panel.navigate(next.modelData.id) }
@@ -484,8 +485,8 @@ PanelWindow {
             width: parent.width
             height: Style.space(34)
             radius: Style.cornerRadius > 0 ? Style.space(6) : 0
-            color: current ? Util.alpha(Color.accent, 0.18)
-              : (navMouse.containsMouse ? Util.alpha(Color.menu.text, 0.07) : "transparent")
+            color: current ? Util.alpha(Commons.Color.accent, 0.18)
+              : (navMouse.containsMouse ? Util.alpha(Commons.Color.menu.text, 0.07) : "transparent")
 
             // Glyph centred on its painted (tight) bounds, not its line box:
             // icon fonts sit low in the line, which left them under the label.
@@ -507,7 +508,7 @@ PanelWindow {
                 id: navGlyph
                 text: navItem.modelData.glyph
                 textFormat: Text.PlainText
-                color: navItem.current ? Color.accent : Util.alpha(Color.menu.text, 0.55)
+                color: navItem.current ? Commons.Color.accent : Util.alpha(Commons.Color.menu.text, 0.55)
                 font.family: Style.font.family
                 font.pixelSize: Style.font.iconLarge
                 x: Math.round(navIcon.width / 2 - (navGlyphMetrics.tightBoundingRect.x + navGlyphMetrics.tightBoundingRect.width / 2))
@@ -521,7 +522,7 @@ PanelWindow {
               anchors.verticalCenter: parent.verticalCenter
               text: Tr.t("page." + navItem.modelData.id, navItem.modelData.label)
               textFormat: Text.PlainText
-              color: navItem.current ? Color.accent : Color.menu.text
+              color: navItem.current ? Commons.Color.accent : Commons.Color.menu.text
               font.family: Style.font.family
               font.pixelSize: Style.font.subtitle
             }
@@ -555,7 +556,7 @@ PanelWindow {
         anchors.verticalCenter: parent.verticalCenter
         text: panel.pageLabelOf(panel.page)
         textFormat: Text.PlainText
-        color: Color.menu.text
+        color: Commons.Color.menu.text
         font.family: Style.font.family
         font.pixelSize: Style.font.display
       }
@@ -565,7 +566,7 @@ PanelWindow {
         anchors.verticalCenter: parent.verticalCenter
         focusable: true
         iconText: "󰅖"
-        foreground: Color.menu.text
+        foreground: Commons.Color.menu.text
         tooltipText: Tr.t("panel.close", "Close (Esc)")
         onClicked: panel.close()
       }

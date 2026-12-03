@@ -1,6 +1,7 @@
-import QtQuick 6.11
+import QtQuick
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 Item {
@@ -13,7 +14,7 @@ Item {
 
   property string glyph: ""
   property string tooltip: ""
-  property color glyphColor: root ? root.dockForeground : Color.bar.text
+  property color glyphColor: root ? root.dockForeground : Commons.Color.bar.text
   // Share of the icon box the glyph's larger side fills.
   property real glyphFill: 0.62
   signal pressed()
@@ -71,7 +72,7 @@ Item {
     transformOrigin: Item.Bottom
     iconStyle: root ? root.iconStyle : "original"
     // On its plate the mono/dots tint is chosen against the plate.
-    tint: (root && buttonPlate.visible) ? root.plateIconTintColor : (root ? root.iconTintColor : Color.bar.text)
+    tint: (root && buttonPlate.visible) ? root.plateIconTintColor : (root ? root.iconTintColor : Commons.Color.bar.text)
     grid: root ? root.iconGrid : 16
     outputScale: root ? root.outputScale : 1
     contrast: root ? root.iconContrast : 0
@@ -107,7 +108,7 @@ Item {
       // the plate; the theme's text colour or accent may not. With the mono
       // or dots style it follows the icons' colour, chosen against the plate.
       color: buttonPlate.visible ? ((glyphBox.shownStyle === "mono" || glyphBox.shownStyle === "dots") ? glyphBox.tint : buttonPlate.ink)
-        : area.containsMouse ? Color.accent
+        : area.containsMouse ? Commons.Color.accent
         : ((glyphBox.shownStyle === "mono" || glyphBox.shownStyle === "dots") ? glyphBox.tint : btn.glyphColor)
       x: Math.round(glyphBox.width / 2 - (glyphMetrics.tightBoundingRect.x + glyphMetrics.tightBoundingRect.width / 2))
       y: Math.round(glyphBox.height / 2 - (glyphText.baselineOffset + glyphMetrics.tightBoundingRect.y + glyphMetrics.tightBoundingRect.height / 2))

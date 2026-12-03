@@ -1,4 +1,4 @@
-import QtQuick 6.11
+import QtQuick
 import QtQuick.Shapes
 
 // A full-bleed sheet with the card's own silhouette punched out of it, used as

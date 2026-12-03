@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../strings"
 
@@ -97,7 +98,7 @@ Column {
       Button {
       focusable: true
         text: Tr.t("common.remove", "Remove")
-        foreground: Color.menu.text
+        foreground: Commons.Color.menu.text
         bordered: true
         onClicked: root.toggleFolderPin(modelData.path, modelData.name, modelData.icon)
       }
@@ -112,7 +113,7 @@ Column {
     Button {
       focusable: true
       text: Tr.t("folders.add", "Add folder…")
-      foreground: Color.menu.text
+      foreground: Commons.Color.menu.text
       bordered: true
       onClicked: {
         panel.close()
@@ -136,7 +137,7 @@ Column {
     Button {
       focusable: true
       text: Tr.t("folders.colorTheme", "Theme")
-      foreground: Color.menu.text
+      foreground: Commons.Color.menu.text
       bordered: true
       selected: root ? (root.folderColor === "theme" || !root.folderColor) : true
       onClicked: root.setFolderColor("theme")
@@ -147,7 +148,7 @@ Column {
     Button {
       focusable: true
       text: Tr.t("folders.colorAuto", "Auto B/W")
-      foreground: Color.menu.text
+      foreground: Commons.Color.menu.text
       bordered: true
       selected: root ? root.folderColor === "bw" : false
       onClicked: root.setFolderColor("bw")

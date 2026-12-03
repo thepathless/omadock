@@ -1,7 +1,8 @@
-import QtQuick 6.11
+import QtQuick
 import QtQuick.Effects
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../DockModel.js" as DockModel
 import "strings"
@@ -214,8 +215,8 @@ Item {
         height: width
         // Follows the tile's own shape, a little wider.
         radius: folderTile.radius > 0 ? folderTile.radius + Style.space(4) : 0
-        color: Util.alpha(Color.accent, 0.22)
-        border.color: Color.accent
+        color: Util.alpha(Commons.Color.accent, 0.22)
+        border.color: Commons.Color.accent
         border.width: 1.5
         z: -1
         SequentialAnimation on opacity {
@@ -240,7 +241,7 @@ Item {
         rootRef: gitem.rootRef
         anchorRef: tileFx.contentItem
         count: gitem.badgeCount
-        rim: Color.bar.background
+        rim: Commons.Color.bar.background
       }
 
       // Folder tile (macOS / iOS Launchpad folder style). groupStyle picks
@@ -258,10 +259,10 @@ Item {
         // theme): the frame then takes the contrast end of the theme backdrop
         // instead, so the folder still reads as one tile on any wallpaper.
         readonly property color frameInk: (root && !root.showBackground)
-          ? root.blackOrWhiteOn(root.iconBackdropColor) : Color.menu.border
+          ? root.blackOrWhiteOn(root.iconBackdropColor) : Commons.Color.menu.border
         color: tileStyle === "none" ? "transparent"
           : (root && !root.showBackground ? Util.alpha(frameInk, 0.28)
-                                          : Util.alpha(Color.bar.background, 0.4))
+                                          : Util.alpha(Commons.Color.bar.background, 0.4))
         border.color: Util.alpha(frameInk, 0.45)
         border.width: tileStyle === "none" ? 0 : 1
 
@@ -320,7 +321,7 @@ Item {
                 source: miniCell.miniSource
                 renderSize: miniCell.miniSize * 2
                 iconStyle: root ? root.iconStyle : "original"
-                tint: (root && label.plate && label.shown) ? root.plateIconTintColor : (root ? root.iconTintColor : Color.bar.text)
+                tint: (root && label.plate && label.shown) ? root.plateIconTintColor : (root ? root.iconTintColor : Commons.Color.bar.text)
                 // Same cell size as a full icon, so the minis match it.
                 grid: root ? Math.round(root.iconGrid * miniCell.miniSize / Math.max(1, root.baseIconArt)) : 8
                 outputScale: root ? root.outputScale : 1

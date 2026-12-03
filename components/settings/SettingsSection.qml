@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../strings"
 
@@ -15,7 +16,7 @@ Column {
     width: parent.width
     leftAlign: true
     text: (section.expanded ? "▾ " : "▸ ") + section.title
-    foreground: Color.menu.text
+    foreground: Commons.Color.menu.text
     focusable: true
     bordered: true
     onClicked: section.expanded = !section.expanded

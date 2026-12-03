@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import "../DockMarkGeometry.js" as DockMarkGeometry
 
 // One running/open indicator under a dock item. Every item (apps, groups,
@@ -105,8 +106,8 @@ Rectangle {
     function onWidthChanged() { Qt.callLater(mark.resnap) }
   }
   readonly property color ink: urgent
-    ? Color.urgent
-    : Util.alpha(mark.inkOverride.a > 0 ? mark.inkOverride : (root ? root.dockForeground : Color.bar.text), 0.88)
+    ? Commons.Color.urgent
+    : Util.alpha(mark.inkOverride.a > 0 ? mark.inkOverride : (root ? root.dockForeground : Commons.Color.bar.text), 0.88)
 
   readonly property real barLength: DockMarkGeometry.barLength(Style.space, mark.dpr, dense)
   // Upright in a column the bar is as thick as a dot: the 1.5 output is
@@ -121,8 +122,8 @@ Rectangle {
   radius: (root && root.indicatorSquare) ? 0 : Math.min(width, height) / 2
 
   color: mark.taskbarSized
-    ? (kind === "active" ? Color.accent : Util.alpha(root ? root.dockForeground : Color.bar.text, 0.55))
-    : kind === "active" ? Color.accent
+    ? (kind === "active" ? Commons.Color.accent : Util.alpha(root ? root.dockForeground : Commons.Color.bar.text, 0.55))
+    : kind === "active" ? Commons.Color.accent
     : kind === "minimized" ? "transparent"
     : kind === "background" ? Util.alpha(mark.ink, 0.35)
     : mark.ink

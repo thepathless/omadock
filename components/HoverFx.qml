@@ -1,7 +1,8 @@
-import QtQuick 6.11
+import QtQuick
 import QtQuick.Effects
 import qs.Commons
 
+import qs.Commons as Commons
 // Hover effects that keep an item's size, drawn around whatever it hosts (an
 // icon, a group tile, a window preview). hoverFx.effect picks one:
 //
@@ -96,7 +97,7 @@ Item {
         ShaderEffect {
           anchors.fill: parent
           property variant source: glowSource
-          property color glow: fx.hoverFx ? fx.hoverFx.glow : Color.accent
+          property color glow: fx.hoverFx ? fx.hoverFx.glow : Commons.Color.accent
           // Blur radius in texture coordinates, the same in pixels on both axes.
           property point spread: Qt.point(fx.minSide * 0.234 / Math.max(1, glowLoader.width),
                                           fx.minSide * 0.234 / Math.max(1, glowLoader.height))

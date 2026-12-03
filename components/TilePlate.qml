@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../DockLabels.js" as DockLabels
 
@@ -21,7 +22,7 @@ Rectangle {
   property int slot: 0
 
   readonly property var style: root ? root.labelStyle("app") : null
-  readonly property color ink: style ? style.ink : Color.bar.text
+  readonly property color ink: style ? style.ink : Commons.Color.bar.text
   readonly property real art: root ? root.baseIconArt : 28
   readonly property real artTop: (root && tile) ? tile.height - root.iconArtBottom - art : 0
   readonly property real vMargin: Style.space(4)

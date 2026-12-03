@@ -13,16 +13,6 @@ import "../../DockTasks.js" as DockTasks
 // is passed in and owns all state. Bodies are verbatim.
 
 QtObject {
-  function updateNotifService(root) {
-    if (!root.notifService && root.shell && typeof root.shell.serviceFor === "function") {
-      var s = root.shell.serviceFor("omarchy.notifications") || root.shell.firstPartyServiceFor("omarchy.notifications")
-      if (s) {
-        root.notifService = s
-        root._notifServiceAttempts = 0
-      }
-    }
-  }
-
   // Sticky badges: a count arrives with its notification and stays until its
   // app is focused (clearNotificationBadgesFor). Rows are deduped by
   // DockModel.notificationRowKey, so model churn and re-emitted snapshots
@@ -62,11 +52,6 @@ QtObject {
     // The watcher's snapshot rows hold every live popup, so nothing is lost
     // to a dismissal between two emissions.
     var rows = root.notificationPopupRows
-    var popups = root.notifService ? root.notifService.popupModel : null
-    if (popups) {
-      rows = []
-      for (var i = 0; i < Math.min(popups.count, 512); i++) rows.push(popups.get(i))
-    }
     for (var r = 0; r < Math.min(rows.length, 512); r++) root.processNotifRowSticky(rows[r])
   }
 

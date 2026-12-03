@@ -1,6 +1,7 @@
-import QtQuick 6.11
+import QtQuick
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../DockModel.js" as DockModel
 import "strings"
@@ -25,11 +26,11 @@ BorderSurface {
   // rule (fill, ink, body) is DockStyleLogic.popupSurface. The card's own
   // corner radius (0 for a square look) is set below.
   readonly property var material: root ? root.popupSurface() : null
-  readonly property color ink: material ? material.ink : Color.menu.text
-  readonly property color surfaceColor: material ? material.surface : Color.menu.background
+  readonly property color ink: material ? material.ink : Commons.Color.menu.text
+  readonly property color surfaceColor: material ? material.surface : Commons.Color.menu.background
 
   color: surfaceColor
-  borderSpec: !root ? Border.surfaceSpec("menu", "border", Color.menu.border, 1)
+  borderSpec: !root ? Border.surfaceSpec("menu", "border", Commons.Color.menu.border, 1)
     : !root.showBackground ? Border.flat(Util.alpha(ink, 0.45), 1)
     : root.glassStyle === "liquid" && root.surfaceGlass > 0 ? Border.flat("transparent", 1)
     : root.showBorder ? Border.flat(Util.alpha(ink, 0.14), 1)
@@ -159,7 +160,7 @@ BorderSurface {
         height: Style.space(24)
         radius: Style.cornerRadius
         color: Util.alpha(appGroupPopup.ink, 0.10)
-        border.color: Color.accent
+        border.color: Commons.Color.accent
         border.width: 1
 
         Loader {
@@ -268,7 +269,7 @@ BorderSurface {
                   renderSize: Style.space(36)
                   iconStyle: root && root.groupIconEffects !== "none" ? root.iconStyle : "original"
                   // The popup sits on the dock's own surface, not the theme menu.
-                  tint: root ? root.tintFor(root.iconTint, appGroupPopup.ink, appGroupPopup.surfaceColor) : Color.menu.text
+                  tint: root ? root.tintFor(root.iconTint, appGroupPopup.ink, appGroupPopup.surfaceColor) : Commons.Color.menu.text
                   grid: root ? root.iconGrid : 16
                   outputScale: root ? root.outputScale : 1
                   contrast: root ? root.iconContrast : 0

@@ -1,20 +1,13 @@
-"""A bare `Color` stays the shell's singleton on a newer QtQuick.
+"""Runtime QML must qualify palette references as `Commons.Color` on Qt 6.12+.
 
-Qt 6.12 added a `Color` singleton to QtQuick. An unqualified `Color` in a file
-that imports QtQuick without a version then resolves to that new type, while
-every file here is written against the shell's `qs.Commons` singleton -
-`Color.accent`, `Color.menu.text`, and the theme signals in
-`Dock.qml`'s `Connections { target: Color }`. The failure is silent in the
-sense that matters: the dock still instantiates and answers IPC, but every
-colour it asks for is `undefined` (`Cannot read property 'background' of
-undefined`, 221 lines in the dock's own log on Qt 6.12.0), so the surface
-renders wrong. The convention is to import QtQuick with the version the
-plugin is built and verified against, which keeps the shadowing type out of
-scope.
+Qt 6.12 added a `Color` singleton to QtQuick. An unqualified `Color` reference
+(or `target: Color`) resolves to QtQuick.Color instead of `qs.Commons`' `Color`
+palette singleton, leaving shell colours `undefined` and failing the Omarchy
+Plugin Marketplace compatibility check (`qt612-unqualified-color`).
 
-The check is on the use, not the import: a file that never touches `Color`
-may import QtQuick bare. QML_DIR overrides the tree (to check the rule can
-fail).
+Every runtime .qml file that touches `Color` must import `qs.Commons as Commons`
+and qualify accesses as `Commons.Color.*` / `target: Commons.Color`.
+`QML_DIR` overrides the tree (to verify the guard fails on regressions).
 """
 import os
 import pathlib
@@ -25,55 +18,64 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 QML_DIR = pathlib.Path(os.environ.get("QML_DIR", ROOT))
 
-# A bare `Color` use: `Color.accent`, `Color.bar.background`, `target: Color`.
-# Not the word inside a string (the "Color" settings label), and not part of a
-# longer identifier (labelColor, onThemeChanged).
-COLOR_USE = re.compile(r'(?<![A-Za-z0-9_."])Color(?![A-Za-z0-9_"])')
-BARE_IMPORT = re.compile(r"^import\s+QtQuick\s*$", re.M)
-PINNED = re.compile(r"^import\s+QtQuick\s+6\.(\d+)\s*$", re.M)
-# 6.12 is the version that introduces the shadowing singleton.
-MAX_MINOR = 11
+BARE_COLOR_PROP = re.compile(r"(?<![.\w$])Color(?=\.\w)")
+BARE_TARGET_COLOR = re.compile(r"\btarget\s*:\s*Color\b")
+QUALIFIED_COLOR = re.compile(r"\bCommons\.Color\b")
+COMMONS_ALIAS = re.compile(r"^import\s+qs\.Commons\s+as\s+Commons\s*$", re.M)
+STRING_OR_COMMENT = re.compile(r"//[^\n]*|/\*[\s\S]*?\*/|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'")
+
+
+def _code_only(text):
+    return STRING_OR_COMMENT.sub(lambda m: "\n" * m.group(0).count("\n"), text)
 
 
 def violations(directory):
-    """Every .qml file whose bare `Color` use is not protected by a version pin."""
+    """Every runtime .qml file with bare `Color` or missing `Commons` alias."""
     found = []
     for path in sorted(directory.rglob("*.qml")):
-        if path.relative_to(directory).parts[0] == "experiment":
+        rel_parts = path.relative_to(directory).parts
+        if rel_parts[0] in ("experiment", "tests"):
             continue
         rel = str(path.relative_to(directory))
-        text = path.read_text(encoding="utf-8")
-        if not COLOR_USE.search(text):
+        code = _code_only(path.read_text(encoding="utf-8"))
+        if re.search(r"\bproperty\s+\w+\s+Color\b", code):
             continue
-        if BARE_IMPORT.search(text):
-            found.append(f"{rel}: bare 'import QtQuick' - Color would resolve to Qt 6.12's singleton")
+        if BARE_COLOR_PROP.search(code) or BARE_TARGET_COLOR.search(code):
+            found.append(f"{rel}: unqualified Color reference (use Commons.Color)")
             continue
-        pins = [int(m.group(1)) for m in PINNED.finditer(text)]
-        if not pins or min(pins) > MAX_MINOR:
-            found.append(f"{rel}: QtQuick is not pinned to at most 6.{MAX_MINOR}")
+        if QUALIFIED_COLOR.search(code) and not COMMONS_ALIAS.search(code):
+            found.append(f"{rel}: uses Commons.Color without 'import qs.Commons as Commons'")
     return found
 
 
 class QtQuickColorShadowing(unittest.TestCase):
-    def test_every_color_user_pins_its_qtquick_import(self):
+    def test_no_unqualified_color_in_runtime_qml(self):
         self.assertEqual(violations(QML_DIR), [])
 
     def test_the_rule_can_fail(self):
-        """Both halves catch their shape, and a clean file stays clean."""
         with tempfile.TemporaryDirectory() as tmp:
             tmp = pathlib.Path(tmp)
             (tmp / "Bare.qml").write_text(
-                "import QtQuick\n\nItem { color: Color.accent }\n", encoding="utf-8")
-            (tmp / "TooNew.qml").write_text(
-                "import QtQuick 6.12\n\nItem { color: Color.accent }\n", encoding="utf-8")
-            (tmp / "Pinned.qml").write_text(
-                "import QtQuick 6.11\n\nItem { color: Color.accent }\n", encoding="utf-8")
-            (tmp / "NoColor.qml").write_text(
-                'import QtQuick\n\nItem { color: "#000" }\n', encoding="utf-8")
+                "import QtQuick\nimport qs.Commons\nItem { color: Color.accent }\n",
+                encoding="utf-8",
+            )
+            (tmp / "Target.qml").write_text(
+                "import QtQuick\nimport qs.Commons\nConnections { target: Color }\n",
+                encoding="utf-8",
+            )
+            (tmp / "NoAlias.qml").write_text(
+                "import QtQuick\nimport qs.Commons\nItem { color: Commons.Color.accent }\n",
+                encoding="utf-8",
+            )
+            (tmp / "Clean.qml").write_text(
+                "import QtQuick\nimport qs.Commons as Commons\nItem { color: Commons.Color.accent }\n",
+                encoding="utf-8",
+            )
             caught = violations(tmp)
-            self.assertEqual(len(caught), 2, caught)
+            self.assertEqual(len(caught), 3, caught)
             self.assertIn("Bare.qml", caught[0])
-            self.assertIn("TooNew.qml", caught[1])
+            self.assertIn("NoAlias.qml", caught[1])
+            self.assertIn("Target.qml", caught[2])
 
 
 if __name__ == "__main__":

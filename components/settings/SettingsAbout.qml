@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../strings"
 
@@ -23,7 +24,7 @@ Column {
     Text {
       text: (root && root.manifest && root.manifest.version) ? "v" + root.manifest.version : "unknown"
       textFormat: Text.PlainText
-      color: Color.menu.text
+      color: Commons.Color.menu.text
       font.family: Style.font.family
       font.pixelSize: Style.font.subtitle
     }
@@ -34,7 +35,7 @@ Column {
     Button {
       focusable: true
       text: "GitHub"
-      foreground: Color.menu.text
+      foreground: Commons.Color.menu.text
       bordered: true
       onClicked: Util.execDetached("uwsm-app -- xdg-open " + Util.shellQuote("https://github.com/thepathless/omadock"))
     }
@@ -63,7 +64,7 @@ Column {
     bottomPadding: Style.spacing.lg
     text: "omadock is built with love by thepathless — a medical student, between classes and clinics. It is free, and it always will be.\n\nIf it earns a place on your desktop, you can give some love back to its maker. No tiers, no perks — just support returned."
     textFormat: Text.PlainText
-    color: Color.menu.text
+    color: Commons.Color.menu.text
     wrapMode: Text.WordWrap
     font.family: Style.font.family
     font.pixelSize: Style.font.body
@@ -76,7 +77,7 @@ Column {
     Button {
       focusable: true
       text: Tr.t("about.support", "Support ❤")
-      foreground: Color.menu.text
+      foreground: Commons.Color.menu.text
       bordered: true
       onClicked: Util.execDetached("uwsm-app -- xdg-open " + Util.shellQuote("https://github.com/sponsors/thepathless"))
     }
@@ -89,7 +90,7 @@ Column {
     Button {
       focusable: true
       text: Tr.t("about.viewWall", "View wall")
-      foreground: Color.menu.text
+      foreground: Commons.Color.menu.text
       bordered: true
       onClicked: Util.execDetached("uwsm-app -- xdg-open " + Util.shellQuote("https://github.com/thepathless/omadock/blob/main/SPONSORS.md"))
     }
@@ -104,7 +105,7 @@ Column {
     Button {
       focusable: true
       text: "GitHub ↗"
-      foreground: Color.menu.text
+      foreground: Commons.Color.menu.text
       bordered: true
       onClicked: Util.execDetached("uwsm-app -- xdg-open " + Util.shellQuote("https://github.com/priard"))
     }
@@ -117,7 +118,7 @@ Column {
     Button {
       focusable: true
       text: "GitHub ↗"
-      foreground: Color.menu.text
+      foreground: Commons.Color.menu.text
       bordered: true
       onClicked: Util.execDetached("uwsm-app -- xdg-open " + Util.shellQuote("https://github.com/G-Pappas"))
     }
@@ -130,7 +131,7 @@ Column {
     Button {
       focusable: true
       text: "GitHub ↗"
-      foreground: Color.menu.text
+      foreground: Commons.Color.menu.text
       bordered: true
       onClicked: Util.execDetached("uwsm-app -- xdg-open " + Util.shellQuote("https://github.com/NothingManTR"))
     }
@@ -143,7 +144,7 @@ Column {
     Button {
       focusable: true
       text: "GitHub ↗"
-      foreground: Color.menu.text
+      foreground: Commons.Color.menu.text
       bordered: true
       onClicked: Util.execDetached("uwsm-app -- xdg-open " + Util.shellQuote("https://github.com/assada"))
     }
@@ -156,7 +157,7 @@ Column {
     Button {
       focusable: true
       text: "GitHub ↗"
-      foreground: Color.menu.text
+      foreground: Commons.Color.menu.text
       bordered: true
       onClicked: Util.execDetached("uwsm-app -- xdg-open " + Util.shellQuote("https://github.com/tdslot"))
     }
@@ -169,7 +170,7 @@ Column {
     Button {
       focusable: true
       text: "GitHub ↗"
-      foreground: Color.menu.text
+      foreground: Commons.Color.menu.text
       bordered: true
       onClicked: Util.execDetached("uwsm-app -- xdg-open " + Util.shellQuote("https://github.com/Tech0001"))
     }
@@ -184,7 +185,7 @@ Column {
     Button {
       focusable: true
       text: "GitHub ↗"
-      foreground: Color.menu.text
+      foreground: Commons.Color.menu.text
       bordered: true
       onClicked: Util.execDetached("uwsm-app -- xdg-open " + Util.shellQuote("https://github.com/justinlharter"))
     }
@@ -197,7 +198,7 @@ Column {
     Button {
       focusable: true
       text: "GitHub ↗"
-      foreground: Color.menu.text
+      foreground: Commons.Color.menu.text
       bordered: true
       onClicked: Util.execDetached("uwsm-app -- xdg-open " + Util.shellQuote("https://github.com/maugustoldo"))
     }
@@ -210,7 +211,7 @@ Column {
     Button {
       focusable: true
       text: "GitHub ↗"
-      foreground: Color.menu.text
+      foreground: Commons.Color.menu.text
       bordered: true
       onClicked: Util.execDetached("uwsm-app -- xdg-open " + Util.shellQuote("https://github.com/m-bowden"))
     }
@@ -223,7 +224,7 @@ Column {
     Button {
       focusable: true
       text: "GitHub ↗"
-      foreground: Color.menu.text
+      foreground: Commons.Color.menu.text
       bordered: true
       onClicked: Util.execDetached("uwsm-app -- xdg-open " + Util.shellQuote("https://github.com/herman6888"))
     }

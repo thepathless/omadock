@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../strings"
 
@@ -20,7 +21,7 @@ Text {
   Rectangle {
     anchors.fill: parent
     radius: Style.space(8)
-    color: sectionLabel.highlighted ? Util.alpha(Color.accent, 0.14) : "transparent"
+    color: sectionLabel.highlighted ? Util.alpha(Commons.Color.accent, 0.14) : "transparent"
     Behavior on color {
       ColorAnimation { duration: 350 }
     }
@@ -31,7 +32,7 @@ Text {
   bottomPadding: Style.spacing.sm
   text: Tr.t("section." + sectionLabel.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), sectionLabel.title)
   textFormat: Text.PlainText
-  color: Util.alpha(Color.menu.text, 0.55)
+  color: Util.alpha(Commons.Color.menu.text, 0.55)
   font.family: Style.font.family
   font.pixelSize: Style.font.caption
   font.capitalization: Font.AllUppercase

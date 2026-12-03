@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // A small drawing of a preset's look, built from its values: backdrop,
@@ -42,12 +43,12 @@ Item {
   readonly property string bg: String(val("bgColor", "theme"))
   readonly property real opacityValue: {
     var o = val("opacity", "theme")
-    if (o === "theme" || typeof o !== "number") return Color.bar.background.a
+    if (o === "theme" || typeof o !== "number") return Commons.Color.bar.background.a
     return Math.max(0, Math.min(1, o))
   }
   readonly property color fillColor: bg === "none" ? Qt.rgba(0, 0, 0, 0.25)
-    : (bg.charAt(0) === "#" ? safeColor(bg, Color.bar.background) : Color.bar.background)
-  readonly property color fg: bg.charAt(0) === "#" && dock ? dock.blackOrWhiteOn(fillColor) : Color.bar.text
+    : (bg.charAt(0) === "#" ? safeColor(bg, Commons.Color.bar.background) : Commons.Color.bar.background)
+  readonly property color fg: bg.charAt(0) === "#" && dock ? dock.blackOrWhiteOn(fillColor) : Commons.Color.bar.text
   // Always-on labels (the mode is the dock's, the look the preset's): a
   // short text bar beside each icon, on a pill or a plate as the preset says.
   readonly property bool labels: !!dock && dock.labelMode === "always"
@@ -59,7 +60,7 @@ Item {
     var wanted = String(val("gradientPreset", "theme"))
     var list = dock ? dock.gradientPresets : []
     for (var i = 0; i < list.length; i++) if (list[i].id === wanted) return list[i].colors
-    return dock ? dock.themeGradientColors : [Color.accent, Color.accent, Color.accent]
+    return dock ? dock.themeGradientColors : [Commons.Color.accent, Commons.Color.accent, Commons.Color.accent]
   }
   readonly property real rimAlpha: {
     var b = val("borderOpacity", "theme")
@@ -80,7 +81,7 @@ Item {
   readonly property string iconStyle: String(val("iconStyle", "original"))
   readonly property color tint: {
     var t = String(val("iconTint", "text"))
-    if (t === "accent") return Color.accent
+    if (t === "accent") return Commons.Color.accent
     if (t === "bw" && dock) return dock.blackOrWhiteOn(fillColor)
     return fg
   }
@@ -142,8 +143,8 @@ Item {
         anchors.fill: parent
         active: thumb.gradient
         sourceComponent: ShaderEffect {
-          property color base: Util.alpha(Color.bar.background, thumb.opacityValue)
-          property color c1: thumb.gradientColors[0] || Color.accent
+          property color base: Util.alpha(Commons.Color.bar.background, thumb.opacityValue)
+          property color c1: thumb.gradientColors[0] || Commons.Color.accent
           property color c2: thumb.gradientColors[1] || c1
           property color c3: thumb.gradientColors[2] || c2
           property real count: thumb.gradientColors.length > 2 ? 3 : 2
@@ -187,12 +188,12 @@ Item {
     anchors.fill: parent
     radius: Style.space(8)
     gradient: Gradient {
-      GradientStop { position: 0; color: thumb.mix(Color.menu.background, Color.accent, 0.55) }
-      GradientStop { position: 0.6; color: thumb.mix(Color.menu.background, Color.accent, 0.2) }
-      GradientStop { position: 1; color: Qt.darker(Color.menu.background, 1.15) }
+      GradientStop { position: 0; color: thumb.mix(Commons.Color.menu.background, Commons.Color.accent, 0.55) }
+      GradientStop { position: 0.6; color: thumb.mix(Commons.Color.menu.background, Commons.Color.accent, 0.2) }
+      GradientStop { position: 1; color: Qt.darker(Commons.Color.menu.background, 1.15) }
     }
     border.width: 1
-    border.color: Util.alpha(Color.menu.text, 0.12)
+    border.color: Util.alpha(Commons.Color.menu.text, 0.12)
   }
 
   Loader {

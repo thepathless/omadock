@@ -1,8 +1,9 @@
-import QtQuick 6.11
+import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../DockModel.js" as DockModel
 import "../DockLabels.js" as DockLabels
@@ -24,11 +25,11 @@ BorderSurface {
   visible: root ? (root.contextAppId !== "") : false
   z: 100
   readonly property bool liquidGlass: !!root && root.showBackground && root.glassStyle === "liquid" && root.surfaceGlass > 0
-  color: contextMenu.liquidGlass ? contextGlass.tintedMenuFill(root.glassTint) : Color.menu.background
-  borderSpec: contextMenu.liquidGlass ? Border.flat("transparent", 1) : Border.surfaceSpec("menu", "border", Color.menu.border, 1)
+  color: contextMenu.liquidGlass ? contextGlass.tintedMenuFill(root.glassTint) : Commons.Color.menu.background
+  borderSpec: contextMenu.liquidGlass ? Border.flat("transparent", 1) : Border.surfaceSpec("menu", "border", Commons.Color.menu.border, 1)
   radius: contextMenu.liquidGlass ? root.effectiveCardRadius : Style.cornerRadius
   padding: Style.space(4)
-  LiquidGlassLayer { id: contextGlass; anchors.fill: parent; z: 0.4; rootRef: contextMenu.rootRef; radius: contextMenu.radius; baseColor: Color.menu.background; strengthScale: 0.68; interactive: false }
+  LiquidGlassLayer { id: contextGlass; anchors.fill: parent; z: 0.4; rootRef: contextMenu.rootRef; radius: contextMenu.radius; baseColor: Commons.Color.menu.background; strengthScale: 0.68; interactive: false }
 
   readonly property real rowWidth: (root && root.contextAppId !== "")
     ? root.menuContentWidth(menuColumn)
@@ -102,7 +103,7 @@ BorderSurface {
 
       ContextRow {
         text: Tr.t("menu.settings", "Dock Settings…")
-        textColor: Color.accent
+        textColor: Commons.Color.accent
         onTriggered: { if (root) root.openSettingsPanel() }
       }
 
@@ -138,7 +139,7 @@ BorderSurface {
 
       ContextRow {
         text: Tr.t("menu.back", "‹ Back")
-        textColor: Color.accent
+        textColor: Commons.Color.accent
         onTriggered: contextMenu.dockPage = ""
       }
 
@@ -260,7 +261,7 @@ BorderSurface {
 
       ContextRow {
         text: Tr.t("menu.back", "‹ Back")
-        textColor: Color.accent
+        textColor: Commons.Color.accent
         onTriggered: contextMenu.folderPage = ""
       }
 
@@ -294,7 +295,7 @@ BorderSurface {
 
       ContextRow {
         text: Tr.t("menu.back", "‹ Back")
-        textColor: Color.accent
+        textColor: Commons.Color.accent
         onTriggered: contextMenu.folderPage = ""
       }
 
@@ -386,7 +387,7 @@ BorderSurface {
 
       ContextRow {
         text: root ? (root.contextDriveSpace !== "" ? root.contextDriveSpace : root.contextDriveMount) : ""
-        textColor: Util.alpha(Color.menu.text, 0.6)
+        textColor: Util.alpha(Commons.Color.menu.text, 0.6)
         isHeader: true
         visible: text !== ""
       }
@@ -427,7 +428,7 @@ BorderSurface {
 
       ContextRow {
         text: Tr.t("menu.eject", "Safely Eject / Unmount")
-        textColor: Color.urgent || Color.accent
+        textColor: Commons.Color.urgent || Commons.Color.accent
         onTriggered: {
           if (root) {
             root.ejectDrive(root.contextDriveDev, root.contextDriveMount, root.contextDriveName)
@@ -448,7 +449,7 @@ BorderSurface {
 
       ContextRow {
         text: (root && root.contextAppGroupData && root.contextAppGroupData.apps) ? Tr.tn("menu.groupApps", root.contextAppGroupData.apps.length, root.contextAppGroupData.apps.length === 1 ? "%1 App" : "%1 Apps").arg(root.contextAppGroupData.apps.length) : ""
-        textColor: Util.alpha(Color.menu.text, 0.6)
+        textColor: Util.alpha(Commons.Color.menu.text, 0.6)
         isHeader: true
         visible: text !== ""
       }
@@ -554,7 +555,7 @@ BorderSurface {
                 width: parent.width
                 text: parent.parent.title
                 textFormat: Text.PlainText
-                color: Color.menu.text
+                color: Commons.Color.menu.text
                 font.family: Style.font.family
                 font.pixelSize: Style.font.body
                 font.bold: true
@@ -566,7 +567,7 @@ BorderSurface {
                 width: parent.width
                 text: parent.parent.artist
                 textFormat: Text.PlainText
-                color: Util.alpha(Color.menu.text, 0.6)
+                color: Util.alpha(Commons.Color.menu.text, 0.6)
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
                 elide: Text.ElideRight
@@ -597,7 +598,7 @@ BorderSurface {
                 width: Style.space(34)
                 height: Style.space(28)
                 radius: Style.cornerRadius > 0 ? Style.space(6) : 0
-                color: mediaMouse.containsMouse && enabledAction ? Color.menu.selectedBackground : "transparent"
+                color: mediaMouse.containsMouse && enabledAction ? Commons.Color.menu.selectedBackground : "transparent"
                 opacity: enabledAction ? 1 : 0.35
 
                 Text {
@@ -606,7 +607,7 @@ BorderSurface {
                     ? (mediaButton.player && mediaButton.player.isPlaying ? "󰏤" : "󰐊")
                     : mediaButton.modelData.glyph
                   textFormat: Text.PlainText
-                  color: mediaButton.modelData.id === "toggle" ? Color.accent : Color.menu.text
+                  color: mediaButton.modelData.id === "toggle" ? Commons.Color.accent : Commons.Color.menu.text
                   font.family: Style.font.family
                   font.pixelSize: Style.font.iconLarge
                 }

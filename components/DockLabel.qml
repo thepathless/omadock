@@ -1,7 +1,8 @@
-import QtQuick 6.11
+import QtQuick
 import QtQuick.Effects
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../DockLabels.js" as DockLabels
 import "../DockMarkGeometry.js" as DockMarkGeometry
@@ -53,7 +54,7 @@ Item {
   readonly property bool shown: !!label.style && label.style.show && label.fullText !== ""
   readonly property bool mirror: !!label.style && label.style.mirror
 
-  readonly property color ink: label.style ? label.style.ink : Color.bar.text
+  readonly property color ink: label.style ? label.style.ink : Commons.Color.bar.text
   readonly property color fill: label.root ? label.root.labelFillFor(label.ink, label.overlay) : "transparent"
   readonly property color halo: (label.root && label.root.isLight(Qt.color(label.ink))) ? "#000000" : "#ffffff"
 
@@ -549,7 +550,7 @@ Item {
         text: textItem.text
         textFormat: Text.PlainText
         font: textItem.font
-        color: label.style ? label.style.glow : Color.accent
+        color: label.style ? label.style.glow : Commons.Color.accent
         horizontalAlignment: textItem.horizontalAlignment
         verticalAlignment: Text.AlignVCenter
         opacity: Math.min(1, label.glowLevel * 1.8)

@@ -1,7 +1,8 @@
-import QtQuick 6.11
+import QtQuick
 import QtQuick.Effects
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../DockIcons.js" as DockIcons
 
@@ -50,8 +51,8 @@ Item {
   readonly property bool isIconSymbolic: resolvedIconSource.indexOf("-symbolic.svg") >= 0 || resolvedIconSource.indexOf("symbolic") >= 0
   // Set by the popup, which knows the backdrop the row sits on.
   property color symbolicColor: "#ffffff"
-  property color textColor: Color.menu.text
-  property color selectionColor: Color.menu.selectedBackground
+  property color textColor: Commons.Color.menu.text
+  property color selectionColor: Commons.Color.menu.selectedBackground
 
   Rectangle {
     anchors.fill: parent

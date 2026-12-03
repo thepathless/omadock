@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../strings"
 
@@ -54,7 +55,7 @@ Column {
           Button {
             focusable: true
             text: Tr.t("setting.gradient.theme", "Theme")
-            foreground: Color.menu.text
+            foreground: Commons.Color.menu.text
             bordered: true
             selected: root ? (root.dockBgColor === "theme" || !root.dockBgColor) : true
             onClicked: root.setDockBgColor("theme")
@@ -62,7 +63,7 @@ Column {
           Button {
             focusable: true
             text: Tr.t("setting.gradient.none", "None")
-            foreground: Color.menu.text
+            foreground: Commons.Color.menu.text
             bordered: true
             selected: root ? root.dockBgColor === "none" : false
             onClicked: root.setDockBgColor("none")
@@ -127,7 +128,7 @@ Column {
               height: Style.space(30)
               radius: Math.min(Style.space(6), Style.cornerRadius > 0 ? Style.space(6) : 0)
               border.width: paletteTile.current || paletteTile.activeFocus ? 2 : 1
-              border.color: paletteTile.current || paletteTile.activeFocus ? Color.accent : Util.alpha(Color.menu.text, 0.3)
+              border.color: paletteTile.current || paletteTile.activeFocus ? Commons.Color.accent : Util.alpha(Commons.Color.menu.text, 0.3)
               gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: paletteTile.modelData.colors[0] }
@@ -147,7 +148,7 @@ Column {
               horizontalAlignment: Text.AlignHCenter
               text: paletteTile.modelData.name
               textFormat: Text.PlainText
-              color: paletteTile.current ? Color.accent : Util.alpha(Color.menu.text, 0.7)
+              color: paletteTile.current ? Commons.Color.accent : Util.alpha(Commons.Color.menu.text, 0.7)
               font.family: Style.font.family
               font.pixelSize: Style.font.caption
             }

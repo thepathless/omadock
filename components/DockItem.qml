@@ -1,6 +1,7 @@
-import QtQuick 6.11
+import QtQuick
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../DockModel.js" as DockModel
 import "../DockLabels.js" as DockLabels
@@ -288,8 +289,8 @@ Item {
       width: (root ? root.baseIconArt : 32) * item.magnifyScale + Style.space(8)
       height: width
       radius: root ? root.effectiveCardRadius : Style.cornerRadius
-      color: Util.alpha(Color.accent, 0.22)
-      border.color: Color.accent
+      color: Util.alpha(Commons.Color.accent, 0.22)
+      border.color: Commons.Color.accent
       border.width: 1.5
       z: -1
       SequentialAnimation on opacity {
@@ -328,7 +329,7 @@ Item {
       opacity: item.starting ? (0.4 + 0.6 * item.pulse) : 1.0
       iconStyle: root ? root.iconStyle : "original"
       // On a label plate the mono/dots tint is chosen against the plate.
-      tint: (root && label.plate && label.shown) ? root.plateIconTintColor : (root ? root.iconTintColor : Color.bar.text)
+      tint: (root && label.plate && label.shown) ? root.plateIconTintColor : (root ? root.iconTintColor : Commons.Color.bar.text)
       grid: root ? root.iconGrid : 16
       outputScale: root ? root.outputScale : 1
       contrast: root ? root.iconContrast : 0
@@ -349,7 +350,7 @@ Item {
           count: item.secondaryBadgeView ? item.secondaryBadgeView.count : 0
           glyph: item.secondaryBadgeView ? item.secondaryBadgeView.glyph : ""
           badgeColor: item.secondaryBadgeView ? item.secondaryBadgeView.color : "transparent"
-          rim: Color.bar.background
+          rim: Commons.Color.bar.background
         },
         BadgeMark {
           id: primaryBadge
@@ -359,7 +360,7 @@ Item {
           count: item.badgeView ? item.badgeView.count : item.notificationCount
           glyph: item.badgeView ? item.badgeView.glyph : ""
           badgeColor: item.badgeView ? item.badgeView.color : "transparent"
-          rim: Color.bar.background
+          rim: Commons.Color.bar.background
         }
       ]
     }
@@ -662,8 +663,8 @@ Item {
 
         BorderSurface {
           id: itemTooltipSurface
-          color: Color.tooltip.background
-          borderSpec: Border.surfaceSpec("tooltip", "border", Color.tooltip.border, 1)
+          color: Commons.Color.tooltip.background
+          borderSpec: Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1)
           radius: Style.cornerRadius > 0 ? Style.cornerRadius : 8
           padding: Style.space(6)
           width: tooltipContent.implicitWidth + contentLeftInset + contentRightInset
@@ -678,7 +679,7 @@ Item {
             TooltipText {
               fullText: item.tooltipText !== "" ? item.tooltipText : item.displayName
               maxWidth: DockLabels.tooltipCaptionWidth(Style.space)
-              color: Color.tooltip.text
+              color: Commons.Color.tooltip.text
               font.family: Style.font.family
               font.pixelSize: Style.font.caption
               font.bold: root ? (root.advancedTooltips && item.running) : false
@@ -703,7 +704,7 @@ Item {
               TooltipText {
                 fullText: DockTasks.chipLabel(item.taskInfo, item.mediaInfo, item.privacyInfo, Tr.t)
                 maxWidth: DockLabels.tooltipCaptionWidth(Style.space) - Style.space(6) - Style.space(4)
-                color: Util.alpha(Color.tooltip.text, 0.85)
+                color: Util.alpha(Commons.Color.tooltip.text, 0.85)
                 font.family: Style.font.family
                 font.pixelSize: Math.max(9, Style.font.caption - 2)
               }
@@ -736,7 +737,7 @@ Item {
               fullText: (cardStack.wanted && root) ? root.windowRowLabel(item.tooltipWindows[cardStack.frontIndex]) : ""
               maxWidth: cardStack.width
               anchors.horizontalCenter: parent.horizontalCenter
-              color: Util.alpha(Color.tooltip.text, 0.80)
+              color: Util.alpha(Commons.Color.tooltip.text, 0.80)
               font.family: Style.font.family
               font.pixelSize: Math.max(10, Style.font.caption - 1)
             }
@@ -755,8 +756,8 @@ Item {
                   height: Style.space(5)
                   radius: width / 2
                   anchors.verticalCenter: parent.verticalCenter
-                  color: isSelected ? Color.accent : (isWinFocused ? Color.accent : Util.alpha(Color.tooltip.text, 0.5))
-                  border.color: isSelected ? Color.accent : "transparent"
+                  color: isSelected ? Commons.Color.accent : (isWinFocused ? Commons.Color.accent : Util.alpha(Commons.Color.tooltip.text, 0.5))
+                  border.color: isSelected ? Commons.Color.accent : "transparent"
                   border.width: 1
                 }
 
@@ -769,7 +770,7 @@ Item {
                     return str.length > 32 ? str.slice(0, 30) + "…" : str
                   }
                   textFormat: Text.PlainText
-                  color: isSelected ? Color.accent : (isWinFocused ? Color.tooltip.text : Util.alpha(Color.tooltip.text, 0.80))
+                  color: isSelected ? Commons.Color.accent : (isWinFocused ? Commons.Color.tooltip.text : Util.alpha(Commons.Color.tooltip.text, 0.80))
                   font.family: Style.font.family
                   font.pixelSize: Math.max(10, Style.font.caption - 1)
                   font.bold: isSelected || isWinFocused
@@ -784,7 +785,7 @@ Item {
               anchors.horizontalCenter: parent.horizontalCenter
               text: Tr.t("tooltip.moreWindows", "+%1 more").arg(item.tooltipWindows.length - 8)
               textFormat: Text.PlainText
-              color: Util.alpha(Color.tooltip.text, 0.6)
+              color: Util.alpha(Commons.Color.tooltip.text, 0.6)
               font.family: Style.font.family
               font.pixelSize: Math.max(9, Style.font.caption - 3)
             }

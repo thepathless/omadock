@@ -1,10 +1,11 @@
-import QtQuick 6.11
+import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.Mpris
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../../DockModel.js" as DockModel
 import "../../DockLabels.js" as DockLabels
@@ -183,8 +184,8 @@ QtObject {
   // (the same body the hover name uses), moved away from the dock's ink until
   // the pair reads; explicit monochrome folder glyphs still win.
   function popupSurface(root) {
-    if (!root) return { ink: Color.menu.text,
-      surface: Color.menu.background, glyph: "#ffffff" }
+    if (!root) return { ink: Commons.Color.menu.text,
+      surface: Commons.Color.menu.background, glyph: "#ffffff" }
     // The dock's background-off answer: the same 28% ink plate and 45% rim
     // the collapsed group/folder tile draws, with the frame ink as text.
     // Measured readable at 5.9:1 (Tokyo Night) and 8.5:1 (Catppuccin Latte);
@@ -200,9 +201,9 @@ QtObject {
     var name = String(root.dockBgColor || "")
     var fill
     if (name === "none") fill = Qt.rgba(0, 0, 0, 0.25)
-    else if (name === "theme" || name.length === 0) fill = Color.bar.background
+    else if (name === "theme" || name.length === 0) fill = Commons.Color.bar.background
     else {
-      try { fill = Qt.color(name) } catch (e) { fill = Color.bar.background }
+      try { fill = Qt.color(name) } catch (e) { fill = Commons.Color.bar.background }
     }
     var ink = root.dockForeground
     var surface = floatingBody(root, fill, root.effectiveDockOpacity, ink)
@@ -241,7 +242,7 @@ QtObject {
     }
     var a = root.effectiveDockOpacity
     if (a >= 1) return fill
-    var back = Color.bar.background
+    var back = Commons.Color.bar.background
     return Qt.rgba(back.r + (fill.r - back.r) * a, back.g + (fill.g - back.g) * a,
                    back.b + (fill.b - back.b) * a, 1)
   }
@@ -253,7 +254,7 @@ QtObject {
   function inkOn(root, fill) {
     var lo = surfaceAt(root, fill, true)
     var hi = surfaceAt(root, fill, false)
-    var cands = [Color.bar.text, Qt.color("#12100f"), Qt.color("#f2efec")]
+    var cands = [Commons.Color.bar.text, Qt.color("#12100f"), Qt.color("#f2efec")]
     var best = cands[0]
     var bestMin = -1
     for (var i = 0; i < cands.length; i++) {
@@ -294,7 +295,7 @@ QtObject {
   // Tint for an iconTint mode ("text", "accent", "bw") over a backdrop.
   function tintFor(root, mode, textColor, backdrop) {
     if (mode === "bw") return root.blackOrWhiteOn(backdrop)
-    return root.readableOn(mode === "accent" ? Color.accent : textColor, backdrop)
+    return root.readableOn(mode === "accent" ? Commons.Color.accent : textColor, backdrop)
   }
 
   // Near black or near white, whichever contrasts more with the backdrop.
@@ -343,7 +344,7 @@ QtObject {
     if (root.folderColor === "white") c = Qt.color("#ffffff")
     else if (root.folderColor === "black") c = Qt.color("#111111")
     else if (root.folderColor === "bw") c = root.blackOrWhiteOn(backdrop)
-    else c = Qt.color((Color.bar.background.hslLightness < 0.5 || Color.background.hslLightness < 0.5) ? "#ffffff" : "#111111")
+    else c = Qt.color((Commons.Color.bar.background.hslLightness < 0.5 || Commons.Color.background.hslLightness < 0.5) ? "#ffffff" : "#111111")
     // Pure white glares next to the app icons; mix a little of the backdrop
     // into light glyphs so they sit in the panel instead.
     if (c.hslLightness > 0.5) {
@@ -414,7 +415,7 @@ QtObject {
     var re = /^\s*([a-z_]+)\s*=\s*"(#[0-9a-fA-F]{6})"/gm
     var m
     while ((m = re.exec(text)) !== null) named[m[1]] = m[2]
-    var accent = named.accent || String(Color.accent)
+    var accent = named.accent || String(Commons.Color.accent)
     var picked = [accent]
     var order = ["magenta", "blue", "cyan", "red", "green", "orange", "yellow"]
     function hueGap(a, b) {

@@ -1,7 +1,8 @@
-import QtQuick 6.11
+import QtQuick
 import Quickshell.Hyprland
 import Quickshell.Wayland._Screencopy
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../DockOutput.js" as DockOutput
 import "../DockLabels.js" as DockLabels
@@ -90,9 +91,9 @@ Item {
       Rectangle {
         anchors.fill: parent
         radius: Style.space(4)
-        color: Color.tooltip.background
+        color: Commons.Color.tooltip.background
         border.width: 1
-        border.color: Util.alpha(Color.tooltip.text, card.depth === 0 ? 0.30 : 0.18)
+        border.color: Util.alpha(Commons.Color.tooltip.text, card.depth === 0 ? 0.30 : 0.18)
       }
 
       Image {
@@ -137,14 +138,14 @@ Item {
         width: counter.implicitWidth + Style.space(10)
         height: counter.implicitHeight + Style.space(4)
         radius: height / 2
-        color: Util.alpha(Color.tooltip.background, 0.85)
+        color: Util.alpha(Commons.Color.tooltip.background, 0.85)
 
         Text {
           id: counter
           anchors.centerIn: parent
           text: (index + 1) + "/" + stack.count
           textFormat: Text.PlainText
-          color: Color.tooltip.text
+          color: Commons.Color.tooltip.text
           font.family: Style.font.family
           font.pixelSize: Math.max(9, Style.font.caption - 2)
           font.bold: true

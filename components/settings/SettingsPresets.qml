@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../strings"
 
@@ -32,7 +33,7 @@ Column {
     bottomPadding: Style.spacing.lg
     text: (root ? DockPresets.userCount(root.presets) : 0) + " of 6 saved · the shipped looks come with the dock · A preset keeps the look: background, effects, border, dividers, icons, label style, size and spacing."
     textFormat: Text.PlainText
-    color: Util.alpha(Color.menu.text, 0.55)
+    color: Util.alpha(Commons.Color.menu.text, 0.55)
     wrapMode: Text.WordWrap
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
@@ -81,7 +82,7 @@ Column {
           visible: thumbView.activeFocus
           color: "transparent"
           border.width: 2
-          border.color: Color.accent
+          border.color: Commons.Color.accent
           radius: Style.cornerRadius
         }
         readonly property bool active: presetRow.modelData.id === root.activePresetId
@@ -123,7 +124,7 @@ Column {
           color: "transparent"
           visible: thumbView.active || thumbMouse.containsMouse
           border.width: Style.space(2)
-          border.color: thumbView.active ? Color.accent : Util.alpha(Color.accent, 0.4)
+          border.color: thumbView.active ? Commons.Color.accent : Util.alpha(Commons.Color.accent, 0.4)
         }
 
         MouseArea {
@@ -163,7 +164,7 @@ Column {
             text: (presetRow.modelData.id === root.activePresetId ? "✓ " : "") + presetRow.modelData.name
             textFormat: Text.PlainText
             elide: Text.ElideRight
-            color: presetMouse.containsMouse || parent.activeFocus ? Color.accent : Color.menu.text
+            color: presetMouse.containsMouse || parent.activeFocus ? Commons.Color.accent : Commons.Color.menu.text
             font.family: Style.font.family
             font.pixelSize: Style.font.subtitle
           }
@@ -182,7 +183,7 @@ Column {
             width: Math.min(parent.width, Style.space(220))
             maximumLength: 40
             placeholderText: Tr.t("presets.namePlaceholder", "Preset name")
-            foreground: Color.menu.text
+            foreground: Commons.Color.menu.text
             Keys.onReturnPressed: presetRow.finishEdit(true)
             Keys.onEnterPressed: presetRow.finishEdit(true)
             Keys.onEscapePressed: presetRow.finishEdit(false)
@@ -194,7 +195,7 @@ Column {
           visible: presetRow.builtin
           text: "shipped with the dock"
           textFormat: Text.PlainText
-          color: Util.alpha(Color.menu.text, 0.5)
+          color: Util.alpha(Commons.Color.menu.text, 0.5)
           font.family: Style.font.family
           font.pixelSize: Style.font.caption
         }
@@ -210,21 +211,21 @@ Column {
           focusable: true
           visible: !presetRow.confirming
           text: Tr.t("presets.apply", "Apply")
-          foreground: Color.accent
+          foreground: Commons.Color.accent
           onClicked: { panel.endPresetEdit(); root.applyPreset(presetRow.modelData.id) }
         }
         Button {
           focusable: true
           visible: !presetRow.confirming && !presetRow.builtin
           text: Tr.t("presets.update", "Update")
-          foreground: Color.menu.text
+          foreground: Commons.Color.menu.text
           onClicked: { panel.endPresetEdit(); root.updatePreset(presetRow.modelData.id) }
         }
         Button {
           focusable: true
           visible: !presetRow.confirming && !presetRow.builtin
           text: Tr.t("presets.delete", "Delete")
-          foreground: Color.menu.text
+          foreground: Commons.Color.menu.text
           onClicked: { panel.endPresetEdit(); panel.confirmDeletePresetId = presetRow.modelData.id }
         }
         Button {
@@ -232,7 +233,7 @@ Column {
           visible: presetRow.confirming
           // Button text is not pinned to PlainText: no name here.
           text: Tr.t("presets.deleteConfirm", "Delete?")
-          foreground: Color.urgent
+          foreground: Commons.Color.urgent
           bordered: true
           onClicked: {
             panel.confirmDeletePresetId = ""
@@ -243,7 +244,7 @@ Column {
           focusable: true
           visible: presetRow.confirming
           text: Tr.t("presets.keep", "Keep")
-          foreground: Color.menu.text
+          foreground: Commons.Color.menu.text
           onClicked: panel.confirmDeletePresetId = ""
         }
       }
@@ -252,7 +253,7 @@ Column {
         anchors.bottom: parent.bottom
         width: parent.width
         height: 1
-        color: Util.alpha(Color.menu.text, 0.10)
+        color: Util.alpha(Commons.Color.menu.text, 0.10)
       }
     }
   }
@@ -262,7 +263,7 @@ Column {
   Button {
     focusable: true
     text: root && root.canSavePreset ? Tr.t("presets.save", "Save current look") : Tr.t("presets.full", "6 of 6 — delete one to save a new look")
-    foreground: Color.menu.text
+    foreground: Commons.Color.menu.text
     bordered: true
     enabled: root ? root.canSavePreset : false
     opacity: enabled ? 1 : 0.5

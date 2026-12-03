@@ -1,8 +1,9 @@
-import QtQuick 6.11
+import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland._Screencopy
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../DockOutput.js" as DockOutput
 
@@ -106,9 +107,9 @@ Item {
       anchors.leftMargin: -Style.space(3)
       anchors.bottomMargin: -Style.space(2)
       radius: Math.max(3, Style.space(4))
-      color: Util.alpha(root ? root.dockForeground : Color.bar.text, 0.16)
+      color: Util.alpha(root ? root.dockForeground : Commons.Color.bar.text, 0.16)
       border.width: 1
-      border.color: Util.alpha(root ? root.dockForeground : Color.bar.text, 0.38)
+      border.color: Util.alpha(root ? root.dockForeground : Commons.Color.bar.text, 0.38)
     }
     Rectangle {
       visible: tile.isGroup && tile.groupCount > 2
@@ -116,17 +117,17 @@ Item {
       anchors.leftMargin: -Style.space(6)
       anchors.bottomMargin: -Style.space(4)
       radius: Math.max(3, Style.space(4))
-      color: Util.alpha(root ? root.dockForeground : Color.bar.text, 0.11)
+      color: Util.alpha(root ? root.dockForeground : Commons.Color.bar.text, 0.11)
       border.width: 1
-      border.color: Util.alpha(root ? root.dockForeground : Color.bar.text, 0.28)
+      border.color: Util.alpha(root ? root.dockForeground : Commons.Color.bar.text, 0.28)
     }
 
     Rectangle {
       anchors.fill: parent
       radius: Math.max(3, Style.space(4))
-      color: tileArea.containsMouse ? Color.menu.selectedBackground : Util.alpha(root ? root.dockForeground : Color.bar.text, 0.10)
+      color: tileArea.containsMouse ? Commons.Color.menu.selectedBackground : Util.alpha(root ? root.dockForeground : Commons.Color.bar.text, 0.10)
       border.width: 1
-      border.color: Util.alpha(root ? root.dockForeground : Color.bar.text, tileArea.containsMouse ? 0.55 : 0.22)
+      border.color: Util.alpha(root ? root.dockForeground : Commons.Color.bar.text, tileArea.containsMouse ? 0.55 : 0.22)
     }
 
     ScreencopyView {
@@ -198,7 +199,7 @@ Item {
       width: Style.space(tile.groupCount > 1 ? 18 : 14)
       height: Style.space(tile.groupCount > 1 ? 18 : 14)
       radius: Style.space(3)
-      color: Util.alpha(Color.bar.background, 0.85)
+      color: Util.alpha(Commons.Color.bar.background, 0.85)
 
       Text {
         anchors.centerIn: parent
@@ -207,7 +208,7 @@ Item {
           return tile.groupCount > 1 ? String(tile.groupCount) : tile.win.appId.substring(0, 1).toUpperCase()
         }
         textFormat: Text.PlainText
-        color: Color.bar.text
+        color: Commons.Color.bar.text
         font.family: Style.font.family
         font.pixelSize: Style.font.caption
         font.bold: true
@@ -237,8 +238,8 @@ Item {
 
       BorderSurface {
         id: tileTooltipSurface
-        color: Color.tooltip.background
-        borderSpec: Border.surfaceSpec("tooltip", "border", Color.tooltip.border, 1)
+        color: Commons.Color.tooltip.background
+        borderSpec: Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1)
         radius: Style.cornerRadius > 0 ? Style.cornerRadius : 6
         padding: Style.space(4)
         width: tileTooltipLabel.implicitWidth + contentLeftInset + contentRightInset
@@ -261,7 +262,7 @@ Item {
             return lines.join("\n")
           }
           textFormat: Text.PlainText
-          color: Color.tooltip.text
+          color: Commons.Color.tooltip.text
           font.family: Style.font.family
           font.pixelSize: Style.font.caption
           elide: Text.ElideRight

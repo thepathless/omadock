@@ -2,6 +2,7 @@
 """Read only Omarchy's active popup files, never history or a second D-Bus server."""
 import ctypes
 import json
+import math
 import os
 import pwd
 import select
@@ -10,8 +11,10 @@ import struct
 import sys
 
 MAX_FILE_BYTES = 65536
+LIVE_FILE_BYTES = 2097152
 MAX_TOTAL_BYTES = 2097152
 MAX_ROWS = 128
+SKIP_FILES = {'quiet.json', 'history.json'}
 
 
 def state_dir():
@@ -19,6 +22,22 @@ def state_dir():
     # even when XDG_STATE_HOME points elsewhere.
     home = os.environ.get('HOME') or pwd.getpwuid(os.getuid()).pw_dir
     return os.path.join(home, '.local', 'state', 'omarchy', 'notifications')
+
+
+def _popup_item(row):
+    if not isinstance(row, dict):
+        return None
+    item = {key: row.get(key, '')[:4096] if isinstance(row.get(key, ''), str) else ''
+            for key in ('app', 'appIcon', 'summary', 'body')}
+    # Support legacy integer `timestamp` or Omarchy 4.5+ `live.json` float `ts`
+    # and string `key` so newPopupRows / notificationRowKey identify popups.
+    stamp = row.get('timestamp') if 'timestamp' in row else row.get('ts')
+    if isinstance(stamp, (int, float)) and not isinstance(stamp, bool) and math.isfinite(stamp) and stamp > 0:
+        item['timestamp'] = stamp
+    row_id = row.get('key')
+    if isinstance(row_id, str) and row_id:
+        item['id'] = row_id[:128]
+    return item
 
 
 def snapshots(directory):
@@ -29,31 +48,31 @@ def snapshots(directory):
             for index, entry in enumerate(entries):
                 if index >= 1024 or len(rows) >= MAX_ROWS or budget <= 0:
                     break
-                if not entry.name.endswith('.json'):
+                if not entry.name.endswith('.json') or entry.name in SKIP_FILES:
                     continue
+                cap = LIVE_FILE_BYTES if entry.name == 'live.json' else MAX_FILE_BYTES
                 try:
                     fd = os.open(entry.path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
                     with os.fdopen(fd, 'rb') as stream:
                         info = os.fstat(stream.fileno())
-                        if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_FILE_BYTES:
+                        if not stat.S_ISREG(info.st_mode) or info.st_size > cap:
                             continue
-                        data = stream.read(min(MAX_FILE_BYTES + 1, budget + 1))
+                        data = stream.read(min(cap + 1, budget + 1))
                     budget -= len(data)
-                    if len(data) > MAX_FILE_BYTES or budget < 0:
+                    if len(data) > cap or budget < 0:
                         continue
-                    row = json.loads(data)
-                    if not isinstance(row, dict):
+                    parsed = json.loads(data)
+                    if entry.name == 'live.json' and isinstance(parsed, list):
+                        for entry_row in parsed:
+                            if len(rows) >= MAX_ROWS:
+                                break
+                            item = _popup_item(entry_row)
+                            if item is not None:
+                                rows.append(item)
                         continue
-                    item = {key: row.get(key, '')[:4096] if isinstance(row.get(key, ''), str) else ''
-                            for key in ('app', 'appIcon', 'summary', 'body')}
-                    # The popup's timestamp tells a new notification from one
-                    # already seen (urgency fires once per new popup). A row
-                    # without a valid one carries no field at all, so it is
-                    # never mistaken for a popup stamped 0.
-                    stamp = row.get('timestamp')
-                    if isinstance(stamp, int) and not isinstance(stamp, bool) and stamp > 0:
-                        item['timestamp'] = stamp
-                    rows.append(item)
+                    item = _popup_item(parsed)
+                    if item is not None:
+                        rows.append(item)
                 except (OSError, ValueError, RecursionError):
                     continue
     except OSError:

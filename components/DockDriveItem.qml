@@ -1,7 +1,8 @@
-import QtQuick 6.11
+import QtQuick
 import QtQuick.Effects
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../DockIcons.js" as DockIcons
 
@@ -92,7 +93,7 @@ Item {
       visible: String(source) !== "" && !iconSlot.themedSymbolic
       iconStyle: root ? root.iconStyle : "original"
       // On its plate the mono/dots tint is chosen against the plate.
-      tint: (root && drivePlate.visible) ? root.plateIconTintColor : (root ? root.iconTintColor : Color.bar.text)
+      tint: (root && drivePlate.visible) ? root.plateIconTintColor : (root ? root.iconTintColor : Commons.Color.bar.text)
       toneInvert: ditem.isSymbolic ? 1 : -1
       allowReveal: !ditem.isSymbolic
       grid: root ? root.iconGrid : 16

@@ -1,5 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // SettingRow with a toggle switch.
@@ -17,7 +18,7 @@ SettingRow {
     Keys.onSpacePressed: switchRow.toggled()
     Keys.onReturnPressed: switchRow.toggled()
     onActiveFocusChanged: if (activeFocus && switchRow.settingsPanel) switchRow.settingsPanel.keepFocusVisible(switchRow)
-    foreground: Color.menu.text
+    foreground: Commons.Color.menu.text
     onToggled: switchRow.toggled()
   }
 }
