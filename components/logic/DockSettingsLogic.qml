@@ -14,15 +14,21 @@ import "../../DockModel.js" as DockModel
 QtObject {
   function applyBlurRule(root, force) {
     if (!root.isPrimary) return
-    if (force || root.blurMode !== root._appliedBlurMode) {
+    var wantOverlayBlur = root.blurMode === "on" && root.glassStyle === "liquid"
+    var sig = root.blurMode + "|" + (wantOverlayBlur ? "1" : "0")
+    if (force || sig !== root._appliedBlurMode) {
       var lua = "if _G.omadock_blur_rule then _G.omadock_blur_rule:set_enabled(false) end"
+        + " if _G.omadock_overlay_blur_rule then _G.omadock_overlay_blur_rule:set_enabled(false) end"
       if (root.blurMode !== "system") {
         lua += " _G.omadock_blur_rule = hl.layer_rule({ match = { namespace = \"^omadock$\" }, blur = "
           + (root.blurMode === "on" ? "true" : "false") + ", blur_popups = "
           + (root.blurMode === "on" ? "true" : "false") + ", ignore_alpha = 0.05 })"
       }
+      if (wantOverlayBlur) {
+        lua += " _G.omadock_overlay_blur_rule = hl.layer_rule({ match = { namespace = \"^(omadock-settings|omarchy-dock-apps)$\" }, blur = true, blur_popups = true, ignore_alpha = 0.30 })"
+      }
       Quickshell.execDetached(["hyprctl", "eval", lua])
-      root._appliedBlurMode = root.blurMode
+      root._appliedBlurMode = sig
     }
     // The size can change while the mode stays the same.
     root.applyBlurSize(force)
@@ -90,6 +96,19 @@ QtObject {
 
   function setBlurMode(root, mode) {
     root.blurMode = mode
+    root.applyBlurRule(false)
+    root.saveConfig()
+  }
+
+  function setGlassStyle(root, style) {
+    var next = (style === "liquid" || style === "classic") ? style : "off"
+    root.glassStyle = next
+    if (next === "off") {
+      root.surfaceGlass = 0
+    } else {
+      if (root.surfaceGlass <= 0) root.surfaceGlass = next === "liquid" ? 0.9 : 0.85
+      if (next === "liquid" && root.blurMode !== "on") root.blurMode = "on"
+    }
     root.applyBlurRule(false)
     root.saveConfig()
   }

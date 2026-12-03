@@ -37,6 +37,11 @@ var SETTINGS_SEARCH = [
   { key: "gradientStrength", page: "appearance", label: "Strength", terms: ["gradient", "blend"] },
   { key: "opacityTheme", page: "appearance", label: "Opacity from theme", terms: ["transparency", "bar"] },
   { key: "opacity", page: "appearance", label: "Opacity", terms: ["transparency", "translucent"] },
+  { key: "glassStyle", page: "appearance", label: "Glass surface", terms: ["liquid", "glass", "tahoe", "frost", "specular", "classic"] },
+  { key: "glassDynamic", page: "appearance", label: "Glass lighting", terms: ["liquid", "glass", "dynamic", "static", "pointer", "reactive", "gpu"] },
+  { key: "surfaceGlass", page: "appearance", label: "Glass intensity", terms: ["liquid", "glass", "sheen", "specular", "highlights"] },
+  { key: "glassRefraction", page: "appearance", label: "Edge refraction", terms: ["liquid", "glass", "bevel", "lensing", "prism", "chromatic"] },
+  { key: "glassTint", page: "appearance", label: "Glass tint", terms: ["liquid", "glass", "frost", "density", "clarity"] },
   { key: "border", page: "appearance", label: "Border", terms: ["outline", "rim", "stroke"] },
   { key: "borderWidth", page: "appearance", label: "Border width", terms: ["outline", "rim"] },
   { key: "borderOpacityTheme", page: "appearance", label: "Border opacity from theme", terms: ["rim"] },
@@ -143,13 +148,17 @@ function entryFor(key) {
 function dependency(key, r) {
   if (!r) return null
   function needs(condition, target, text) { return condition ? null : { key: target, text: text } }
-  var background = ["bgFill", "bgColor", "gradientPalette", "gradientStrength", "opacityTheme", "opacity", "blurSystem", "blur", "blurSize", "grain"]
+  var background = ["bgFill", "bgColor", "gradientPalette", "gradientStrength", "opacityTheme", "opacity", "glassStyle", "glassDynamic", "surfaceGlass", "glassRefraction", "glassTint", "blurSystem", "blur", "blurSize", "grain"]
   if (background.indexOf(key) >= 0 && !r.showBackground)
     return { key: "showBackground", text: "Enable Background to use this setting." }
   if (["gradientPalette", "gradientStrength"].indexOf(key) >= 0)
     return needs(r.bgFill === "gradient", "bgFill", "Choose Gradient fill to use this setting.")
   if (key === "bgColor") return needs(r.bgFill !== "gradient", "bgFill", "Choose Solid fill to use this setting.")
   if (key === "opacity") return needs(r.dockOpacity >= 0, "opacityTheme", "Turn off Opacity from theme to set opacity by hand.")
+  if (key === "surfaceGlass")
+    return needs(r.glassStyle === "liquid" || r.glassStyle === "classic" || r.surfaceGlass > 0, "glassStyle", "Choose Classic or Liquid Glass surface to set glass intensity.")
+  if (["glassDynamic", "glassRefraction", "glassTint"].indexOf(key) >= 0)
+    return needs(r.glassStyle === "liquid", "glassStyle", "Choose Liquid Glass surface to tune this setting.")
   if (["borderWidth", "borderOpacityTheme", "borderOpacity"].indexOf(key) >= 0 && !r.showBorder)
     return { key: "border", text: "Enable Border to use this setting." }
   if (key === "borderOpacity") return needs(r.borderOpacity >= 0, "borderOpacityTheme", "Turn off Border opacity from theme to set it by hand.")

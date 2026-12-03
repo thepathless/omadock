@@ -25,7 +25,7 @@ Column {
 
   Column {
     width: parent.width
-    visible: (root ? root.showBackground : true) || panel.revealGroup(["bgFill", "bgColor", "gradientPalette", "gradientStrength", "opacityTheme", "opacity"])
+    visible: (root ? root.showBackground : true) || panel.revealGroup(["bgFill", "bgColor", "gradientPalette", "gradientStrength", "opacityTheme", "opacity", "glassStyle", "glassDynamic", "surfaceGlass", "glassRefraction", "glassTint"])
 
     ChoiceRow {
       key: "bgFill"
@@ -189,6 +189,71 @@ Column {
       onCommitted: function(v) { root.setDockOpacity(Math.round(v * 100) / 100) }
     }
 
+    SectionLabel { title: "Liquid Glass" }
+
+    ChoiceRow {
+      key: "glassStyle"
+      label: "Glass surface"
+      hint: "Classic adds a subtle specular rim. Liquid Glass adds curved-edge refraction, chromatic rim, and matching translucent popups."
+      options: [
+        { value: "off", label: "Off" },
+        { value: "classic", label: "Classic" },
+        { value: "liquid", label: "Liquid Glass" }
+      ]
+      value: root ? (root.glassStyle === "liquid" ? "liquid" : (root.glassStyle === "classic" || root.surfaceGlass > 0) ? "classic" : "off") : "off"
+      onPicked: function(v) { root.setGlassStyle(v) }
+    }
+    ChoiceRow {
+      key: "glassDynamic"
+      label: "Glass lighting"
+      hint: "Dynamic glides a specular highlight with the pointer. Static keeps fixed optical lighting for lower GPU usage."
+      available: root ? root.glassStyle === "liquid" : false
+      options: [
+        { value: "dynamic", label: "Dynamic" },
+        { value: "static", label: "Static" }
+      ]
+      value: root ? (root.glassDynamic ? "dynamic" : "static") : "dynamic"
+      onPicked: function(v) { root.setOption("glassDynamic", v !== "static") }
+    }
+    SliderRow {
+      key: "surfaceGlass"
+      label: "Glass intensity"
+      hint: "Brightness of the glass sheen, specular rim, and edge highlights."
+      available: root ? (root.glassStyle === "liquid" || root.glassStyle === "classic" || root.surfaceGlass > 0) : false
+      minimum: 0
+      maximum: 1
+      step: 0.05
+      displayScale: 100
+      suffix: "%"
+      value: root ? root.surfaceGlass : 0
+      onCommitted: function(v) { root.setOption("surfaceGlass", Math.round(v * 100) / 100) }
+    }
+    SliderRow {
+      key: "glassRefraction"
+      label: "Edge refraction"
+      hint: "Curved bevel depth, inner lensing ridge, and subtle chromatic rim dispersion."
+      available: root ? root.glassStyle === "liquid" : false
+      minimum: 0
+      maximum: 1
+      step: 0.05
+      displayScale: 100
+      suffix: "%"
+      value: root ? root.glassRefraction : 0.65
+      onCommitted: function(v) { root.setOption("glassRefraction", Math.round(v * 100) / 100) }
+    }
+    SliderRow {
+      key: "glassTint"
+      label: "Glass tint"
+      hint: "Density of the frosted glass body over the live blurred desktop."
+      available: root ? root.glassStyle === "liquid" : false
+      minimum: 0
+      maximum: 1
+      step: 0.05
+      displayScale: 100
+      suffix: "%"
+      value: root ? root.glassTint : 0.35
+      onCommitted: function(v) { root.setOption("glassTint", Math.round(v * 100) / 100) }
+    }
 
   }
 

@@ -24,6 +24,7 @@ test("all old category entry points remain useful and all search hits use six de
 })
 
 const state = () => ({ showBackground: true, bgFill: "solid", dockOpacity: -1,
+  glassStyle: "off", surfaceGlass: 0, glassRefraction: 0.65, glassTint: 0.35, glassDynamic: true,
   showBorder: false, borderOpacity: -1, placement: { split: false, panel: false },
   dividerStyle: "simple", dividerGeometry: "classic", dockShape: "theme",
   sharedState: { appGrid: { available: true } }, showAppsButton: true,
@@ -34,7 +35,9 @@ const state = () => ({ showBackground: true, bgFill: "solid", dockOpacity: -1,
 
 test("every conditional target explains its first prerequisite without changing values", () => {
   const r = state(), before = JSON.stringify(r)
-  const pairs = { gradientPalette: "bgFill", opacity: "opacityTheme", borderWidth: "border",
+  const pairs = { gradientPalette: "bgFill", opacity: "opacityTheme",
+    surfaceGlass: "glassStyle", glassDynamic: "glassStyle", glassRefraction: "glassStyle", glassTint: "glassStyle",
+    borderWidth: "border",
     borderOpacity: "border", dividerWidth: "dividerStyle", dividerHeight: "dividerLength",
     cornerRadius: "corners", panelSpacing: "splitSections", iconTint: "iconStyle",
     iconGrid: "iconStyle", iconHoverOriginal: "iconStyle", iconHoverReveal: "iconStyle",
@@ -77,7 +80,7 @@ test("category declarations and every searchable row remain singular", () => {
   const sources = readdirSync(new URL("components/settings/", root)).filter((f) => f.endsWith(".qml"))
     .map((f) => readFileSync(new URL(`components/settings/${f}`, root), "utf8")).join("\n")
   for (const e of S.SETTINGS_SEARCH) assert.equal(sources.split(`key: "${e.key}"`).length - 1, 1, e.key)
-  assert.equal(S.SETTINGS_SEARCH.length, 90, "the existing searchable options are preserved, plus the icon theme, hide delay and reveal area")
+  assert.equal(S.SETTINGS_SEARCH.length, 95, "the existing searchable options are preserved, plus Liquid Glass controls")
   assert.ok(!readFileSync(new URL("components/settings/ChoiceRow.qml", root), "utf8").includes("focusable: false"))
   assert.ok(panel.includes("p.expanded = true"), "search opens advanced ancestors")
 })
