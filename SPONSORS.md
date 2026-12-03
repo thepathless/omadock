@@ -18,7 +18,8 @@ Everyone who has helped shape OmaDock through code, architectural features, bug 
 | **[@priard](https://github.com/priard)** | Folder stacks, GLSL icon shaders, gradients, film grain, nameplates, panel layout, screen-fitting cascade, motion easing, presets (#12–#65) |
 | **[@lordwotton29](https://github.com/lordwotton29)** | Parked window workspace & tiling-slot restoration, custom command buttons (#50) |
 | **[@G-Pappas](https://github.com/G-Pappas)** | Multi-monitor docks & per-output instance management (#11) |
-| **[@NothingManTR](https://github.com/NothingManTR)** | Removable media auto-docking & safe eject, smart app matching, jump lists (#2, #3, #4) |
+| **[@NothingManTR](https://github.com/NothingManTR)** | Liquid Glass optical shader & material, Developer Task HUD, smart media/privacy/progress badges, removable media auto-docking, jump lists (#2–#4, #67, #71, #100) |
+| **[@LordMelkor](https://github.com/LordMelkor)** | StartupWMClass app matching, single-window focus raising, hide delay & reveal area controls, cached app-icon refreshes, grid shortcut IPC (#83, #85, #91–#93, #98–#99) |
 | **[@assada](https://github.com/assada)** | Window focus dispatch & Hyprland layout awareness (#1) |
 | **[@tdslot](https://github.com/tdslot)** | Desktop entry launch suffix validation fix for pinned apps (#10) |
 | **[@Tech0001](https://github.com/Tech0001)** | Application matching restoration (#8) |
