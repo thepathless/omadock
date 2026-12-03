@@ -149,7 +149,7 @@ BorderSurface {
         Rectangle {
           anchors.fill: parent
           radius: Style.cornerRadius
-          color: cellArea.containsMouse ? Util.alpha(Color.menu.text, 0.08) : "transparent"
+          color: cellArea.containsMouse ? Util.alpha(pop.ink, 0.08) : "transparent"
           Behavior on color { ColorAnimation { duration: pop.motion ? pop.motion.fast : 0 } }
         }
         Column {
@@ -163,8 +163,7 @@ BorderSurface {
             source: cellItem.modelData.icon
             renderSize: Style.space(36)
             iconStyle: pop.root ? pop.root.iconStyle : "original"
-            // The popup sits on the menu surface, not the dock card.
-            tint: pop.root ? pop.root.tintFor(pop.root.iconTint, Color.menu.text, Color.menu.background) : Color.menu.text
+            tint: pop.root ? pop.root.tintFor(pop.root.iconTint, pop.ink, pop.liquidGlass ? pop.surfaceColor : Color.menu.background) : pop.ink
             grid: pop.root ? pop.root.iconGrid : 16
             outputScale: pop.root ? pop.root.outputScale : 1
             contrast: pop.root ? pop.root.iconContrast : 0
@@ -176,7 +175,7 @@ BorderSurface {
             width: parent.width
             text: cellItem.modelData.title
             textFormat: Text.PlainText
-            color: Color.menu.text
+            color: pop.ink
             font.family: Style.font.family
             font.pixelSize: Math.max(9, Style.font.caption - 1)
             horizontalAlignment: Text.AlignHCenter

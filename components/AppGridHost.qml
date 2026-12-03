@@ -218,7 +218,7 @@ Item {
     var g = darkLift ? 0.094 : c.g
     var b = darkLift ? 0.133 : c.b
     var t = (typeof tint === "number" && isFinite(tint)) ? tint : 0.35
-    var a = Math.max(baseAlpha, Math.min(0.82, baseAlpha + 0.30 * t))
+    var a = Math.max(baseAlpha, Math.min(0.86, baseAlpha + 0.28 * t))
     return Qt.rgba(r, g, b, a)
   }
 
@@ -235,28 +235,31 @@ Item {
     }
     if (!overlay || !overlay.contentItem || !overlay.contentItem.children) return
     var scrim = null
-    var surfaces = []
+    var foundSurfaces = []
     var kids = overlay.contentItem.children
     for (var j = 0; j < kids.length; j++) {
       var child = kids[j]
       if (!child) continue
       if (child.borderSpec !== undefined && child.contentTopInset !== undefined) {
-        surfaces.push({
+        foundSurfaces.push({
           item: child,
           origColor: child.color,
           origBorder: child.borderSpec,
-          baseAlpha: surfaces.length === 0 ? 0.48 : 0.56
+          borderWidth: (child.borderSpec && child.borderSpec.widths && typeof child.borderSpec.widths.top === "number")
+            ? child.borderSpec.widths.top : 1,
+          baseAlpha: foundSurfaces.length === 0 ? 0.58 : 0.66,
+          layer: null
         })
       } else if (!scrim && child.color !== undefined && child.borderSpec === undefined) {
         scrim = child
       }
     }
-    if (surfaces.length === 0) return
+    if (foundSurfaces.length === 0) return
     var comp = Qt.createComponent(Qt.resolvedUrl("LiquidGlassLayer.qml"))
     if (comp.status === Component.Ready) {
-      for (var k = 0; k < surfaces.length; k++) {
-        var entry = surfaces[k]
-        comp.createObject(entry.item, {
+      for (var k = 0; k < foundSurfaces.length; k++) {
+        var entry = foundSurfaces[k]
+        var layerObj = comp.createObject(entry.item, {
           "anchors.fill": entry.item,
           "z": 5,
           "requireDockBackground": false,
@@ -265,12 +268,17 @@ Item {
           "baseColor": entry.origColor,
           "strengthScale": k === 0 ? 0.80 : 0.72
         })
+        if (layerObj) {
+          layerObj.baseColor = Qt.binding((function(l) { return function() { return l.menuBackground } })(layerObj))
+          entry.layer = layerObj
+        }
       }
     }
     gridHost.gridDecor = {
       scrim: scrim,
       origScrim: scrim ? scrim.color : null,
-      surfaces: surfaces
+      applied: false,
+      surfaces: foundSurfaces
     }
   }
 
@@ -281,15 +289,27 @@ Item {
     var decor = gridHost.gridDecor
     if (!decor) return
     var liquidOn = !!(d && d.glassStyle === "liquid" && d.surfaceGlass > 0)
+    if (!liquidOn && !decor.applied) return
+    decor.applied = liquidOn
+    var bridge = (decor.surfaces.length > 0) ? decor.surfaces[0].layer : null
     if (decor.scrim) {
       // Keep scrim alpha below Hyprland's overlay ignore_alpha (0.30) so
       // only the app grid card blurs, keeping the desktop scrim crisp.
-      decor.scrim.color = liquidOn ? Qt.rgba(0, 0, 0, 0.22) : decor.origScrim
+      if (liquidOn) decor.scrim.color = Qt.rgba(0, 0, 0, 0.22)
+      else if (bridge) decor.scrim.color = Qt.binding((function(l) { return function() { return l.menuScrim } })(bridge))
+      else decor.scrim.color = decor.origScrim
     }
     for (var i = 0; i < decor.surfaces.length; i++) {
       var s = decor.surfaces[i]
       if (liquidOn) {
-        s.item.color = gridHost.glassColorFor(s.origColor, d.glassTint, s.baseAlpha)
+        s.item.color = Qt.binding((function(entryRef) {
+          return function() {
+            var dock = gridHost.glassDock
+            var base = entryRef.layer ? entryRef.layer.menuBackground : entryRef.origColor
+            var tint = dock ? dock.glassTint : 0.35
+            return gridHost.glassColorFor(base, tint, entryRef.baseAlpha)
+          }
+        })(s))
         if (s.origBorder && s.origBorder.widths) {
           s.item.borderSpec = {
             color: "transparent",
@@ -297,6 +317,9 @@ Item {
             gradient: { colors: [], angle: 0, enabled: false }
           }
         }
+      } else if (s.layer) {
+        s.item.color = Qt.binding((function(l) { return function() { return l.menuBackground } })(s.layer))
+        s.item.borderSpec = Qt.binding((function(l, w) { return function() { return l.menuBorderSpec(w) } })(s.layer, s.borderWidth))
       } else {
         s.item.color = s.origColor
         s.item.borderSpec = s.origBorder

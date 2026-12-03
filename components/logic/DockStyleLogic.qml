@@ -206,10 +206,10 @@ QtObject {
     }
     var ink = root.dockForeground
     var surface = floatingBody(root, fill, root.effectiveDockOpacity, ink)
-    if (root.glassStyle === "liquid") {
+    if (root.glassStyle === "liquid" && root.surfaceGlass > 0) {
       // Crystal-clear frosted glass for Start menu and dock popups while
       // preserving floatingBody's high-contrast ink pairing over blurred desktop.
-      surface = Util.alpha(surface, Math.max(0.46, Math.min(0.76, 0.46 + 0.30 * root.glassTint)))
+      surface = Util.alpha(surface, Math.max(0.54, Math.min(0.80, 0.54 + 0.26 * root.glassTint)))
     }
     var mode = String(root.folderColor || "")
     var glyph = (mode === "white" || mode === "black" || mode === "bw")

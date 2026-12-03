@@ -1,5 +1,6 @@
 import QtQuick 6.11
 import qs.Commons
+import qs.Ui
 
 // Crisp optical Liquid Glass overlay shared by the dock panels (DockSurface)
 // and dock popups (FolderPopup, AppGroupPopup, StartMenu, DockContextMenu,
@@ -19,6 +20,16 @@ Item {
   // Dock panels follow root.showBackground; overlay panels (Settings, App Grid)
   // can opt out so they still wear Liquid Glass when the dock backdrop is off.
   property bool requireDockBackground: true
+
+  readonly property color menuBackground: Color.menu.background
+  readonly property color menuScrim: Color.menu.scrim
+  function menuBorderSpec(borderWidth) { return Border.surfaceSpec("menu", "border", Color.menu.border, borderWidth) }
+  function tintedMenuFill(tint) {
+    var c = Qt.color(Color.menu.background)
+    var base = (c.r < 0.04 && c.g < 0.04 && c.b < 0.04) ? Qt.color("#141822") : c
+    var t = (typeof tint === "number" && isFinite(tint)) ? tint : 0.35
+    return Qt.rgba(base.r, base.g, base.b, Math.max(0.58, Math.min(0.84, 0.58 + 0.26 * t)))
+  }
 
   readonly property bool active: !!root && (!requireDockBackground || root.showBackground)
     && root.glassStyle === "liquid" && root.surfaceGlass > 0 && width > 1 && height > 1

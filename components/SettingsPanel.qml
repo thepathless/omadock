@@ -318,21 +318,15 @@ PanelWindow {
   BorderSurface {
     id: card
 
-    readonly property color glassFill: {
-      var c = Qt.color(Color.menu.background)
-      var base = (c.r < 0.04 && c.g < 0.04 && c.b < 0.04) ? Qt.color("#141822") : c
-      var a = Math.max(0.48, Math.min(0.78, 0.48 + 0.30 * (panel.root ? panel.root.glassTint : 0.35)))
-      return Util.alpha(base, a)
-    }
-
     width: Math.min(parent.width - Style.space(48), Style.space(820))
     height: Math.min(parent.height - Style.space(48), Style.space(600))
     anchors.centerIn: parent
-    color: panel.liquidGlass ? card.glassFill : Color.menu.background
+    color: panel.liquidGlass ? panelGlass.tintedMenuFill(panel.root ? panel.root.glassTint : 0.35) : Color.menu.background
     borderSpec: panel.liquidGlass ? Border.flat("transparent", 1) : Border.surfaceSpec("menu", "border", Color.menu.border, 1)
     radius: Style.cornerRadius
 
     LiquidGlassLayer {
+      id: panelGlass
       anchors.fill: parent
       z: 10
       rootRef: panel.root

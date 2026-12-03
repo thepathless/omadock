@@ -155,7 +155,7 @@ Item {
       }
       Loader {
         anchors.fill: parent
-        active: thumb.showBg && (thumb.val("glassStyle", "off") === "liquid" || Number(thumb.val("surfaceGlass", 0)) > 0)
+        active: thumb.showBg && Number(thumb.val("surfaceGlass", thumb.val("glassStyle", "off") === "liquid" ? 0.9 : 0)) > 0
         sourceComponent: ShaderEffect {
           readonly property bool isLiquid: thumb.val("glassStyle", "off") === "liquid"
           property real strength: Number(thumb.val("surfaceGlass", isLiquid ? 0.9 : 0))
@@ -173,7 +173,7 @@ Item {
         anchors.fill: parent
         radius: parent.r
         color: "transparent"
-        visible: thumb.val("glassStyle", "off") !== "liquid"
+        visible: !(thumb.showBg && thumb.val("glassStyle", "off") === "liquid" && Number(thumb.val("surfaceGlass", 0.9)) > 0)
         border.width: thumb.borderW
         border.color: Util.alpha(thumb.fg, thumb.rimAlpha)
       }

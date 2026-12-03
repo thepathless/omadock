@@ -31,7 +31,7 @@ BorderSurface {
   color: surfaceColor
   borderSpec: !root ? Border.surfaceSpec("menu", "border", Color.menu.border, 1)
     : !root.showBackground ? Border.flat(Util.alpha(ink, 0.45), 1)
-    : root.glassStyle === "liquid" ? Border.flat("transparent", 1)
+    : root.glassStyle === "liquid" && root.surfaceGlass > 0 ? Border.flat("transparent", 1)
     : root.showBorder ? Border.flat(Util.alpha(ink, 0.14), 1)
     : Border.none()
   radius: root ? root.effectiveCardRadius : Style.cornerRadius
