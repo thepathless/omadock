@@ -150,7 +150,18 @@ ShellRoot {{
                         lambda: call("icon", app_id).stdout.strip() == f"file://{user_svg}",
                         timeout=10,
                     )
-                    after_relocate_signals = int(call("signals").stdout.strip())
+                    # Wait for any trailing DesktopEntries.applicationsChanged burst
+                    # + the 750ms debounce to finish before asserting the steady-state
+                    # cached refresh does not emit another appsChanged().
+                    last_sig = int(call("signals").stdout.strip())
+                    stable_since = time.monotonic()
+                    while time.monotonic() - stable_since < 1.2:
+                        time.sleep(0.2)
+                        cur_sig = int(call("signals").stdout.strip())
+                        if cur_sig != last_sig:
+                            last_sig = cur_sig
+                            stable_since = time.monotonic()
+                    after_relocate_signals = last_sig
                     self.assertGreater(after_relocate_signals, initial_signals)
 
                     # 3. A subsequent refresh with no disk changes hits the cache and

@@ -514,7 +514,7 @@ done
 note "open on $(jval "$settings" open), all 10 pages switched"
 sleep 0.7
 capture after-settings.ppm
-pixels before-settings.ppm after-settings.ppm "$MENU_BG" 300000 60000 "the settings panel"
+pixels before-settings.ppm after-settings.ppm "$(jstr "$settings" panel)" 300000 60000 "the settings panel"
 closed=$(step close) || fail "the close step did not answer"
 expect_eq "the context menu stayed open" "$closed" context '""'
 expect_eq "the group popup stayed open" "$closed" group '""'

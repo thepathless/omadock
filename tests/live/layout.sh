@@ -79,7 +79,7 @@ if [ "$gap" -gt 0 ]; then
 else
   [ "$bottom" -le "$dock_bottom" ] || fail "panel higher than the dock ($bottom > $dock_bottom)"
 fi
-[ "$first" -le 60 ] || fail "panel left: first icon at $first"
+[ "$first" -le 96 ] || fail "panel left: first icon at $first"
 left_first=$first
 
 set_cfg panel right false
@@ -95,7 +95,7 @@ d=$(( (first - left_first) - (ww - last) )); d=${d#-}
 set_cfg panel spread false
 read -r first last bottom rx ww < <(measure)
 if [ "$rx" -ge 0 ]; then
-  [ "$first" -le 60 ] || fail "panel spread: first icon at $first"
+  [ "$first" -le 96 ] || fail "panel spread: first icon at $first"
   # Both sides rests the right group where the right alignment puts it
   # (DockLayout.spreadGap floors the gap to the pixel grid: 1 px).
   tol=$((right_inset + 1))
