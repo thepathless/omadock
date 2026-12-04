@@ -169,17 +169,91 @@ preflight_apply_targets() {
   done
 }
 
+_APPLY_BK_DIR=""
+_APPLY_IDX=0
+_APPLY_OWNED_FILES=()
+_APPLY_PRE_BKS=()
+_APPLY_OWNED_COPIES=()
+_APPLY_CREATED_DIRS=()
+
+_files_equal() {
+  local a=$1 b=$2
+  if command -v cmp >/dev/null 2>&1; then
+    cmp -s -- "$a" "$b" 2>/dev/null
+    return $?
+  fi
+  [ "$(cksum < "$a" 2>/dev/null)" = "$(cksum < "$b" 2>/dev/null)" ]
+}
+
+_dir_has_entries() {
+  local d=$1 f
+  for f in "$d"/* "$d"/.[!.]* "$d"/..?*; do
+    { [ -e "$f" ] || [ -L "$f" ]; } && return 0
+  done
+  return 1
+}
+
+_ensure_dir() {
+  local dir=$1 cur=$1 part i missing=()
+  if [ -z "${_APPLY_BK_DIR:-}" ]; then
+    mkdir -p -- "$dir" || { echo "icon-theme: failed creating $dir" >&2; return 1; }
+    return 0
+  fi
+  while [ "$cur" != "/" ] && [ "$cur" != "." ]; do
+    [ -e "$cur" ] || [ -L "$cur" ] && break
+    missing+=("$cur")
+    cur=$(dirname "$cur")
+  done
+  for ((i = ${#missing[@]} - 1; i >= 0; i--)); do
+    part=${missing[$i]}
+    if mkdir -- "$part" 2>/dev/null; then
+      _APPLY_CREATED_DIRS+=("$part")
+    elif [ ! -d "$part" ] || [ -L "$part" ]; then
+      echo "icon-theme: failed creating $part" >&2
+      return 1
+    fi
+  done
+  [ -d "$dir" ] && [ ! -L "$dir" ] || { echo "icon-theme: failed creating $dir" >&2; return 1; }
+}
+
 commit_tmp() {
-  local tmp=$1 file=$2
+  local tmp=$1 file=$2 pre_bk="" owned_bk=""
   if [ -L "$file" ]; then
     rm -f "$tmp"
     echo "icon-theme: refusing managed symlink: $file" >&2
     return 7
   fi
+  if [ -n "${_APPLY_BK_DIR:-}" ]; then
+    if [ -e "$file" ] && [ ! -f "$file" ]; then
+      rm -f "$tmp"
+      echo "icon-theme: target is not a regular file: $file" >&2
+      return 1
+    fi
+    if [ -f "$file" ]; then
+      pre_bk="$_APPLY_BK_DIR/pre_${_APPLY_IDX}"
+      if ! cp -p -- "$file" "$pre_bk"; then
+        rm -f "$tmp" "$pre_bk"
+        echo "icon-theme: failed backing up $file" >&2
+        return 1
+      fi
+    fi
+    owned_bk="$_APPLY_BK_DIR/owned_${_APPLY_IDX}"
+    if ! cp -p -- "$tmp" "$owned_bk"; then
+      rm -f "$tmp" "$pre_bk" "$owned_bk"
+      echo "icon-theme: failed staging rollback record for $file" >&2
+      return 1
+    fi
+    _APPLY_IDX=$((_APPLY_IDX + 1))
+  fi
   if ! mv "$tmp" "$file"; then
-    rm -f "$tmp"
+    rm -f "$tmp" "$pre_bk" "$owned_bk"
     echo "icon-theme: failed updating $file" >&2
     return 1
+  fi
+  if [ -n "${_APPLY_BK_DIR:-}" ]; then
+    _APPLY_OWNED_FILES+=("$file")
+    _APPLY_PRE_BKS+=("$pre_bk")
+    _APPLY_OWNED_COPIES+=("$owned_bk")
   fi
 }
 
@@ -202,10 +276,7 @@ write_plain() {
 # other key. A file without a [Settings] section gets one.
 write_gtk_settings() {
   local file=$1 theme=$2 tmp
-  if ! mkdir -p "$(dirname "$file")"; then
-    echo "icon-theme: failed creating $(dirname "$file")" >&2
-    return 1
-  fi
+  _ensure_dir "$(dirname "$file")" || return 1
   if [ -L "$file" ]; then
     echo "icon-theme: refusing managed symlink: $file" >&2
     return 7
@@ -287,28 +358,72 @@ write_qtct() {
   commit_tmp "$tmp" "$file"
 }
 
+_rollback_restore_file() {
+  local target=$1 pre_bk=$2 tmp=""
+  if tmp=$(mktemp "${target}.rollback.XXXXXX" 2>/dev/null); then
+    if cp -p -- "$pre_bk" "$tmp" 2>/dev/null && mv -- "$tmp" "$target" 2>/dev/null; then
+      return 0
+    fi
+    rm -f -- "$tmp" 2>/dev/null || true
+  fi
+  cp -fp -- "$pre_bk" "$target" 2>/dev/null
+}
+
 _rollback_apply() {
-  local bk_dir=$1
-  shift
-  local i n_files=$1
-  shift
-  local files=() bks=() dirs=()
-  for ((i = 0; i < n_files; i++)); do
-    files+=("$1"); shift
-    bks+=("$1"); shift
-  done
-  dirs=("$@")
-  for ((i = 0; i < n_files; i++)); do
-    if [ -n "${bks[$i]}" ]; then
-      cp -fp -- "${bks[$i]}" "${files[$i]}" >/dev/null 2>&1 || cat "${bks[$i]}" > "${files[$i]}" 2>/dev/null || true
+  local i target pre_bk owned_bk dir failed=0 rec_entries=()
+  for ((i = ${#_APPLY_OWNED_FILES[@]} - 1; i >= 0; i--)); do
+    target=${_APPLY_OWNED_FILES[$i]}
+    pre_bk=${_APPLY_PRE_BKS[$i]}
+    owned_bk=${_APPLY_OWNED_COPIES[$i]}
+
+    if [ -L "$target" ]; then
+      echo "icon-theme: preserving concurrent symlink at $target" >&2
+      continue
+    fi
+    if [ ! -e "$target" ]; then
+      [ -n "$pre_bk" ] && echo "icon-theme: preserving concurrent removal of $target" >&2
+      continue
+    fi
+    if [ ! -f "$target" ] || ! _files_equal "$target" "$owned_bk"; then
+      echo "icon-theme: preserving concurrent change to $target" >&2
+      continue
+    fi
+
+    if [ -n "$pre_bk" ]; then
+      if ! _rollback_restore_file "$target" "$pre_bk"; then
+        failed=1
+        rec_entries+=("$target	$pre_bk")
+        echo "icon-theme: rollback failed restoring $target" >&2
+      fi
     else
-      rm -f -- "${files[$i]}" 2>/dev/null || true
+      if ! rm -f -- "$target" 2>/dev/null || [ -e "$target" ] || [ -L "$target" ]; then
+        failed=1
+        rec_entries+=("$target	<remove>")
+        echo "icon-theme: rollback failed removing $target" >&2
+      fi
     fi
   done
-  for ((i = ${#dirs[@]} - 1; i >= 0; i--)); do
-    rmdir -- "${dirs[$i]}" 2>/dev/null || true
+
+  for ((i = ${#_APPLY_CREATED_DIRS[@]} - 1; i >= 0; i--)); do
+    dir=${_APPLY_CREATED_DIRS[$i]}
+    [ -d "$dir" ] && [ ! -L "$dir" ] || continue
+    if _dir_has_entries "$dir"; then
+      echo "icon-theme: preserving concurrent entries in $dir" >&2
+      continue
+    fi
+    if ! rmdir -- "$dir" 2>/dev/null; then
+      failed=1
+      rec_entries+=("$dir	<rmdir>")
+      echo "icon-theme: rollback failed removing $dir" >&2
+    fi
   done
-  rm -rf -- "$bk_dir"
+
+  if [ "$failed" -ne 0 ]; then
+    printf '%s\n' "${rec_entries[@]}" > "$_APPLY_BK_DIR/recovery.tsv" 2>/dev/null || true
+    echo "icon-theme: rollback incomplete; recovery data retained at $_APPLY_BK_DIR" >&2
+    return 1
+  fi
+  rm -rf -- "$_APPLY_BK_DIR"
 }
 
 apply_gsettings() {
@@ -322,48 +437,23 @@ apply_gsettings() {
 
 apply_theme() {
   local theme=$1 staged="$HOME/.local/state/omarchy/current/theme/icons.theme"
-  local bk_dir target d rc idx=0
-  local snap_args=() created_dirs=()
+  local ok=1 rc=1
 
   preflight_apply_targets || return $?
 
-  bk_dir=$(mktemp -d "${TMPDIR:-/tmp}/.omadock-theme-apply.XXXXXX") || {
+  _APPLY_BK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/.omadock-theme-apply.XXXXXX") || {
     echo "icon-theme: failed allocating backup directory" >&2
     return 1
   }
-  for d in "$HOME/.config" "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0" "$HOME/.icons" "$HOME/.icons/default"; do
-    [ -e "$d" ] || created_dirs+=("$d")
-  done
-  for target in \
-    "$HOME/.config/gtk-3.0/settings.ini" \
-    "$HOME/.config/gtk-4.0/settings.ini" \
-    "$HOME/.icons/default/index.theme" \
-    "$staged" \
-    "$HOME/.config/kdeglobals" \
-    "$HOME/.config/qt5ct/qt5ct.conf" \
-    "$HOME/.config/qt6ct/qt6ct.conf"
-  do
-    if [ "$target" = "$staged" ] && [ ! -d "$(dirname "$staged")" ]; then
-      continue
-    fi
-    if [ -f "$target" ]; then
-      if ! cp -p -- "$target" "$bk_dir/b_$idx"; then
-        rm -rf -- "$bk_dir"
-        echo "icon-theme: failed backing up $target" >&2
-        return 1
-      fi
-      snap_args+=("$target" "$bk_dir/b_$idx")
-      idx=$((idx + 1))
-    else
-      snap_args+=("$target" "")
-    fi
-  done
-  local n_files=$(( ${#snap_args[@]} / 2 ))
+  _APPLY_IDX=0
+  _APPLY_OWNED_FILES=()
+  _APPLY_PRE_BKS=()
+  _APPLY_OWNED_COPIES=()
+  _APPLY_CREATED_DIRS=()
 
-  local ok=1 rc=1
   write_gtk_settings "$HOME/.config/gtk-3.0/settings.ini" "$theme" &&
     write_gtk_settings "$HOME/.config/gtk-4.0/settings.ini" "$theme" &&
-    { mkdir -p "$HOME/.icons/default" || { echo "icon-theme: failed creating $HOME/.icons/default" >&2; false; }; } &&
+    _ensure_dir "$HOME/.icons/default" &&
     write_plain "$HOME/.icons/default/index.theme" $'[Icon Theme]\nInherits='"$theme" &&
     { [ ! -d "$(dirname "$staged")" ] || write_plain "$staged" "$theme"; } &&
     write_kde "$theme" &&
@@ -373,10 +463,12 @@ apply_theme() {
     ok=0 || rc=$?
 
   if [ "$ok" -ne 0 ]; then
-    _rollback_apply "$bk_dir" "$n_files" "${snap_args[@]}" "${created_dirs[@]}"
+    _rollback_apply || true
+    _APPLY_BK_DIR=""
     return "$rc"
   fi
-  rm -rf -- "$bk_dir"
+  rm -rf -- "$_APPLY_BK_DIR"
+  _APPLY_BK_DIR=""
   printf '%s\n' "$theme"
 }
 
