@@ -174,7 +174,22 @@ _APPLY_IDX=0
 _APPLY_OWNED_FILES=()
 _APPLY_PRE_BKS=()
 _APPLY_OWNED_COPIES=()
+_APPLY_FILE_IDS=()
+_APPLY_DIR_IDS=()
 _APPLY_CREATED_DIRS=()
+_APPLY_CREATED_DIR_IDS=()
+
+_path_id() {
+  stat -L -c '%d:%i' -- "$1" 2>/dev/null
+}
+
+_dir_id() {
+  local d=$1 a b r
+  a=$(stat -c '%d:%i' -- "$d" 2>/dev/null) || return 1
+  b=$(stat -L -c '%d:%i' -- "$d" 2>/dev/null) || return 1
+  r=$(readlink -- "$d" 2>/dev/null || true)
+  printf '%s|%s|%s' "$a" "$b" "$r"
+}
 
 _files_equal() {
   local a=$1 b=$2
@@ -194,7 +209,7 @@ _dir_has_entries() {
 }
 
 _ensure_dir() {
-  local dir=$1 cur=$1 part i missing=()
+  local dir=$1 cur=$1 part i did missing=()
   if [ -z "${_APPLY_BK_DIR:-}" ]; then
     mkdir -p -- "$dir" || { echo "icon-theme: failed creating $dir" >&2; return 1; }
     return 0
@@ -207,7 +222,9 @@ _ensure_dir() {
   for ((i = ${#missing[@]} - 1; i >= 0; i--)); do
     part=${missing[$i]}
     if mkdir -- "$part" 2>/dev/null; then
+      did=$(_path_id "$part" || true)
       _APPLY_CREATED_DIRS+=("$part")
+      _APPLY_CREATED_DIR_IDS+=("$did")
     elif [ ! -d "$part" ] || [ -L "$part" ]; then
       echo "icon-theme: failed creating $part" >&2
       return 1
@@ -217,7 +234,7 @@ _ensure_dir() {
 }
 
 commit_tmp() {
-  local tmp=$1 file=$2 pre_bk="" owned_bk=""
+  local tmp=$1 file=$2 pre_bk="" owned_bk="" fid="" did=""
   if [ -L "$file" ]; then
     rm -f "$tmp"
     echo "icon-theme: refusing managed symlink: $file" >&2
@@ -251,9 +268,13 @@ commit_tmp() {
     return 1
   fi
   if [ -n "${_APPLY_BK_DIR:-}" ]; then
+    fid=$(_path_id "$file" || true)
+    did=$(_dir_id "$(dirname "$file")" || true)
     _APPLY_OWNED_FILES+=("$file")
     _APPLY_PRE_BKS+=("$pre_bk")
     _APPLY_OWNED_COPIES+=("$owned_bk")
+    _APPLY_FILE_IDS+=("$fid")
+    _APPLY_DIR_IDS+=("$did")
   fi
 }
 
@@ -360,21 +381,22 @@ write_qtct() {
 
 _rollback_restore_file() {
   local target=$1 pre_bk=$2 tmp=""
-  if tmp=$(mktemp "${target}.rollback.XXXXXX" 2>/dev/null); then
-    if cp -p -- "$pre_bk" "$tmp" 2>/dev/null && mv -- "$tmp" "$target" 2>/dev/null; then
-      return 0
-    fi
-    rm -f -- "$tmp" 2>/dev/null || true
+  tmp=$(mktemp "${target}.rollback.XXXXXX" 2>/dev/null) || return 1
+  if cp -p -- "$pre_bk" "$tmp" 2>/dev/null && mv -- "$tmp" "$target" 2>/dev/null; then
+    return 0
   fi
-  cp -fp -- "$pre_bk" "$target" 2>/dev/null
+  rm -f -- "$tmp" 2>/dev/null || true
+  return 1
 }
 
 _rollback_apply() {
-  local i target pre_bk owned_bk dir failed=0 rec_entries=()
+  local i target pre_bk owned_bk file_id dir_id cur_fid cur_did dir failed=0 rec_entries=()
   for ((i = ${#_APPLY_OWNED_FILES[@]} - 1; i >= 0; i--)); do
     target=${_APPLY_OWNED_FILES[$i]}
     pre_bk=${_APPLY_PRE_BKS[$i]}
     owned_bk=${_APPLY_OWNED_COPIES[$i]}
+    file_id=${_APPLY_FILE_IDS[$i]}
+    dir_id=${_APPLY_DIR_IDS[$i]}
 
     if [ -L "$target" ]; then
       echo "icon-theme: preserving concurrent symlink at $target" >&2
@@ -384,7 +406,11 @@ _rollback_apply() {
       [ -n "$pre_bk" ] && echo "icon-theme: preserving concurrent removal of $target" >&2
       continue
     fi
-    if [ ! -f "$target" ] || ! _files_equal "$target" "$owned_bk"; then
+    cur_fid=$(_path_id "$target" || true)
+    cur_did=$(_dir_id "$(dirname "$target")" || true)
+    if [ ! -f "$target" ] || [ -z "$file_id" ] || [ -z "$dir_id" ] ||
+       [ "$cur_fid" != "$file_id" ] || [ "$cur_did" != "$dir_id" ] ||
+       ! _files_equal "$target" "$owned_bk"; then
       echo "icon-theme: preserving concurrent change to $target" >&2
       continue
     fi
@@ -406,7 +432,12 @@ _rollback_apply() {
 
   for ((i = ${#_APPLY_CREATED_DIRS[@]} - 1; i >= 0; i--)); do
     dir=${_APPLY_CREATED_DIRS[$i]}
+    dir_id=${_APPLY_CREATED_DIR_IDS[$i]}
     [ -d "$dir" ] && [ ! -L "$dir" ] || continue
+    if [ -n "$dir_id" ] && [ "$(_path_id "$dir" || true)" != "$dir_id" ]; then
+      echo "icon-theme: preserving concurrent change to $dir" >&2
+      continue
+    fi
     if _dir_has_entries "$dir"; then
       echo "icon-theme: preserving concurrent entries in $dir" >&2
       continue
@@ -449,7 +480,10 @@ apply_theme() {
   _APPLY_OWNED_FILES=()
   _APPLY_PRE_BKS=()
   _APPLY_OWNED_COPIES=()
+  _APPLY_FILE_IDS=()
+  _APPLY_DIR_IDS=()
   _APPLY_CREATED_DIRS=()
+  _APPLY_CREATED_DIR_IDS=()
 
   write_gtk_settings "$HOME/.config/gtk-3.0/settings.ini" "$theme" &&
     write_gtk_settings "$HOME/.config/gtk-4.0/settings.ini" "$theme" &&

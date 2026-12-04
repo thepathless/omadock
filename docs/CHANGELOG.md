@@ -2,6 +2,14 @@
 
 All notable changes to `omadock` are documented here and published under [GitHub Releases](https://github.com/thepathless/omadock/releases).
 
+### v4.16.5 — 2026-12-04
+
+Check destination file and active theme directory identities during `scripts/icon-theme.sh` rollback, enforce atomic-only rollback restoration, and route Omarchy 4.5+ browser web-app notifications to matching web apps.
+
+- **Inode & active-theme directory identity checks** (`scripts/icon-theme.sh`) — `commit_tmp` and `_ensure_dir` record file (`dev:ino`) and parent/symlink directory (`_dir_id`) identities alongside content copies; `_rollback_apply` refuses to overwrite or delete targets whose file inode or active theme directory swapped concurrently—even when `icons.theme` holds byte-identical contents.
+- **Atomic-only rollback restoration** (`scripts/icon-theme.sh`) — removed the non-atomic `cp -fp` overwrite fallback from `_rollback_restore_file` (`mktemp` + `cp -p` + `mv` only), preserving live files untouched and retaining `$_APPLY_BK_DIR` + `recovery.tsv` whenever atomic restoration fails (`tests/unit/test_icon_theme_script.py`, 37/37 passing).
+- **Omarchy 4.5+ web-app notification routing** (`scripts/notification-popups.py`, `DockModel.js`) — preserves `source`, `groupKey`, and `rawBody` in popup snapshots and extracts lifted `web:<host>` / `<a href>` / domain origins in `extractNotificationWebDomain`, so WhatsApp Web and other PWAs bounce/badge while suppressing the host browser (`tests/unit/model.test.js`, `tests/unit/dockmodel-core.test.mjs`, `tests/unit/test_helpers.py`).
+
 ### v4.16.4 — 2026-12-04
 
 Scope `scripts/icon-theme.sh` rollback strictly to owned writes, preserve concurrent changes, and retain recovery backups when rollback fails.

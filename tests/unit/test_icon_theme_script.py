@@ -282,7 +282,8 @@ class ApplyTheme(unittest.TestCase):
         gtk3 = self.home / ".config/gtk-3.0/settings.ini"
         gtk3.parent.mkdir(parents=True)
         gtk3.write_text("[Settings]\ngtk-icon-theme-name=Adwaita\n")
-        # Fail on the second `mv` invocation (after gtk-3.0 has already been updated).
+        # Fail only on the second `mv` invocation (gtk-4.0 commit), letting the
+        # atomic rollback `mv` for gtk-3.0 succeed.
         real_mv = shutil.which("mv")
         count_file = self.bin / "mv-count"
         bad_mv2 = self.bin / "mv"
@@ -291,7 +292,7 @@ class ApplyTheme(unittest.TestCase):
             f"n=$(cat '{count_file}' 2>/dev/null || echo 0)\n"
             "n=$((n + 1))\n"
             f"printf '%s\\n' \"$n\" > '{count_file}'\n"
-            "if [ \"$n\" -ge 2 ]; then exit 1; fi\n"
+            "if [ \"$n\" -eq 2 ]; then exit 1; fi\n"
             f"exec '{real_mv}' \"$@\"\n"
         )
         bad_mv2.chmod(0o755)
@@ -415,6 +416,94 @@ class ApplyTheme(unittest.TestCase):
         finally:
             gtk3.parent.chmod(0o755)
             gtk3.chmod(0o644)
+            shutil.rmtree(tmpdir, ignore_errors=True)
+
+    def test_rollback_checks_file_and_active_theme_dir_identity_with_identical_bytes(self):
+        write_theme(self.home, "Papirus")
+        gtk3 = self.home / ".config/gtk-3.0/settings.ini"
+        gtk3.parent.mkdir(parents=True)
+        gtk3.write_text("[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        # 1. Symlinked Omarchy active theme dir swapped to another theme holding identical icons.theme
+        state_base = self.home / ".local/state/omarchy/current"
+        state_base.mkdir(parents=True)
+        theme_a = self.home / "theme-a"
+        theme_b = self.home / "theme-b"
+        theme_a.mkdir()
+        theme_b.mkdir()
+        (theme_b / "icons.theme").write_text("Papirus\n")
+        theme_link = state_base / "theme"
+        theme_link.symlink_to(theme_a)
+        stub = self.bin / "gsettings"
+        stub.write_text(
+            "#!/usr/bin/env bash\n"
+            f"ln -sfn '{theme_b}' '{theme_link}'\n"
+            "exit 1\n"
+        )
+        stub.chmod(0o755)
+        done = self.apply("Papirus")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertEqual(gtk3.read_text(), "[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        self.assertTrue((theme_b / "icons.theme").is_file(),
+                        "rollback must not remove the swapped theme's byte-identical icons.theme")
+        self.assertEqual((theme_b / "icons.theme").read_text(), "Papirus\n")
+
+        # 2. Same directory, destination file atomically replaced (new inode) with identical bytes
+        home2 = Path(tempfile.mkdtemp())
+        try:
+            write_theme(home2, "Papirus")
+            staged_dir = home2 / ".local/state/omarchy/current/theme"
+            staged_dir.mkdir(parents=True)
+            staged = staged_dir / "icons.theme"
+            staged.write_text("OldTheme\n")
+            repl = home2 / "new-icons"
+            repl.write_text("Papirus\n")
+            stub2 = self.bin / "gsettings"
+            stub2.write_text(
+                "#!/usr/bin/env bash\n"
+                f"mv -f '{repl}' '{staged}'\n"
+                "exit 1\n"
+            )
+            stub2.chmod(0o755)
+            done2 = run(["apply", "Papirus"], home2, self.path)
+            self.assertNotEqual(done2.returncode, 0)
+            self.assertEqual(staged.read_text(), "Papirus\n")
+            self.assertIn("preserving concurrent change", done2.stderr)
+        finally:
+            shutil.rmtree(home2, ignore_errors=True)
+
+    def test_failed_atomic_rollback_preserves_live_file_and_retains_backup(self):
+        write_theme(self.home, "Papirus")
+        gtk3 = self.home / ".config/gtk-3.0/settings.ini"
+        gtk3.parent.mkdir(parents=True)
+        gtk3.write_text("[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        tmpdir = Path(tempfile.mkdtemp())
+        real_mv = shutil.which("mv")
+        count_file = self.bin / "mv-count-atomic-fail"
+        stub_mv = self.bin / "mv"
+        # First mv commits gtk-3.0; second mv (gtk-4.0) fails AND atomic rollback mv fails.
+        # Even though gtk-3.0 is mode 0644 (writable), no non-atomic cp overwrite may occur.
+        stub_mv.write_text(
+            "#!/usr/bin/env bash\n"
+            f"n=$(cat '{count_file}' 2>/dev/null || echo 0)\n"
+            "n=$((n + 1))\n"
+            f"printf '%s\\n' \"$n\" > '{count_file}'\n"
+            "if [ \"$n\" -ge 2 ]; then exit 1; fi\n"
+            f"exec '{real_mv}' \"$@\"\n"
+        )
+        stub_mv.chmod(0o755)
+        try:
+            done = run(["apply", "Papirus"], self.home, self.path, {"TMPDIR": str(tmpdir)})
+            self.assertNotEqual(done.returncode, 0)
+            self.assertEqual(gtk3.read_text(), "[Settings]\ngtk-icon-theme-name=Papirus\n")
+            self.assertEqual(list(gtk3.parent.glob("settings.ini.rollback.*")), [])
+            self.assertIn("recovery data retained at", done.stderr)
+            retained = list(tmpdir.glob(".omadock-theme-apply.*"))
+            self.assertEqual(len(retained), 1, done.stderr)
+            self.assertIn(str(gtk3), (retained[0] / "recovery.tsv").read_text())
+            self.assertTrue(any("gtk-icon-theme-name=Adwaita" in p.read_text()
+                                for p in retained[0].glob("pre_*")))
+        finally:
+            stub_mv.unlink()
             shutil.rmtree(tmpdir, ignore_errors=True)
 
 
