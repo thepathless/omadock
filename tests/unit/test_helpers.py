@@ -128,6 +128,26 @@ class PopupTests(unittest.TestCase):
                 'id': 'abc123',
             })
 
+    def test_omarchy45_live_json_preserves_webapp_origin_fields(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            (base / 'live.json').write_text(json.dumps([{
+                'key': 'wa1',
+                'app': 'Helium',
+                'appIcon': '',
+                'summary': 'Alice',
+                'body': 'Message text',
+                'rawBody': '<a href="https://web.whatsapp.com/">web.whatsapp.com</a>\n\nMessage text',
+                'source': 'web.whatsapp.com',
+                'groupKey': 'web:web.whatsapp.com',
+                'ts': 1796365000.5,
+            }]))
+            rows = popups.snapshots(folder)
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]['source'], 'web.whatsapp.com')
+            self.assertEqual(rows[0]['groupKey'], 'web:web.whatsapp.com')
+            self.assertIn('https://web.whatsapp.com/', rows[0]['rawBody'])
+
 
 class TerminalTests(unittest.TestCase):
     def test_terminal_lookup_walks_a_bounded_parent_chain(self):

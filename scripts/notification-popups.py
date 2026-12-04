@@ -29,6 +29,12 @@ def _popup_item(row):
         return None
     item = {key: row.get(key, '')[:4096] if isinstance(row.get(key, ''), str) else ''
             for key in ('app', 'appIcon', 'summary', 'body')}
+    # Omarchy 4.5+ lifts browser origins out of `body` into `source`/`groupKey`
+    # while keeping the original markup in `rawBody`.
+    for opt_key, cap in (('source', 256), ('groupKey', 256), ('rawBody', 4096)):
+        val = row.get(opt_key)
+        if isinstance(val, str) and val:
+            item[opt_key] = val[:cap]
     # Support legacy integer `timestamp` or Omarchy 4.5+ `live.json` float `ts`
     # and string `key` so newPopupRows / notificationRowKey identify popups.
     stamp = row.get('timestamp') if 'timestamp' in row else row.get('ts')

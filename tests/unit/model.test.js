@@ -242,6 +242,25 @@ test('PWA notification badge is not also attributed to its browser', () => {
     [{ app: 'Firefox', body: 'https://web.whatsapp.com/ message' }])),
     { 'chrome-web.whatsapp.com__-Default': 1 })
 })
+test('Omarchy 4.5+ stripped-body web notification attributes to WhatsApp Web and suppresses Helium', () => {
+  const apps = [{ appId: 'helium', name: 'Helium', pinned: true },
+    { appId: 'chrome-web.whatsapp.com__-Default', name: 'WhatsApp', pinned: true }]
+  assert.deepEqual(plain(model.notificationCounts(apps, rows, [{
+    app: 'Helium',
+    appIcon: '',
+    summary: 'Sender',
+    body: 'Call me',
+    rawBody: '<a href="https://web.whatsapp.com/">web.whatsapp.com</a>\n\nCall me',
+    source: 'web.whatsapp.com',
+    groupKey: 'web:web.whatsapp.com',
+  }])), { 'chrome-web.whatsapp.com__-Default': 1 })
+  // Even without rawBody (only source/groupKey) or renamed pin matched via StartupWMClass:
+  const renamedPin = [{ appId: 'helium', name: 'Helium', pinned: true }, { appId: 'Messages', name: 'Messages', pinned: true }]
+  const renamedRows = [{ id: 'Messages', name: 'Messages', startupClass: 'chrome-web.whatsapp.com__-Default' }]
+  assert.deepEqual(plain(model.notificationCounts(renamedPin, renamedRows, [{
+    app: 'Helium', summary: 'Sender', body: 'Call me', source: 'web.whatsapp.com', groupKey: 'web:web.whatsapp.com',
+  }])), { Messages: 1 })
+})
 test('UTF-8 byte ceiling counts surrogate pairs as four bytes', () => {
   assert.equal(model.readCapped('😀', 4), '😀')
   assert.equal(model.readCapped('😀', 3), '')

@@ -50,26 +50,29 @@ function copyMap(src) {
   return out
 }
 
-function extractNotificationWebDomain(body, summary) {
-  var text = (String(body || "") + "\n" + String(summary || "")).trim()
-  if (!text) return ""
-
-  // 1. HTML anchor tag href or text: <a href="https://web.whatsapp.com/">web.whatsapp.com</a>
-  var anchorMatch = text.match(/<a\b[^>]*href=["']?(https?:\/\/[^"'>\s]+)["']?[^>]*>/i)
-                 || text.match(/href=["']?(https?:\/\/[^"'>\s]+)["']?/i)
-  if (anchorMatch && anchorMatch[1]) {
-    var rawHost = anchorMatch[1].replace(/^https?:\/\//i, "").split(/[\/?#:]/)[0].replace(/\.+$/, "")
-    if (rawHost) return rawHost.toLowerCase()
+function extractNotificationWebDomain(body, summary, rawBody, groupKey, source) {
+  var gk = String(groupKey || "").trim().match(/^web:([a-z0-9.-]+(?::\d+)?)$/i)
+  if (gk && gk[1]) return gk[1].replace(/\.+$/, "").toLowerCase()
+  var text = (String(rawBody || "") + "\n" + String(body || "") + "\n" + String(summary || "")).trim()
+  if (text) {
+    var anchorMatch = text.match(/<a\b[^>]*href=["']?(https?:\/\/[^"'>\s]+)["']?[^>]*>/i)
+                   || text.match(/href=["']?(https?:\/\/[^"'>\s]+)["']?/i)
+    if (anchorMatch && anchorMatch[1]) {
+      var rawHost = anchorMatch[1].replace(/^https?:\/\//i, "").split(/[\/?#:]/)[0].replace(/\.+$/, "")
+      if (rawHost) return rawHost.toLowerCase()
+    }
+    var domainMatch = text.match(/https?:\/\/([a-zA-Z0-9.-]+(?::\d+)?)/i)
+                   || text.match(/www\.([a-zA-Z0-9.-]+(?::\d+)?)/i)
+                   || text.match(/\b([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}(?::\d+)?)\b/i)
+    if (domainMatch && domainMatch[1]) {
+      return domainMatch[1].split(/[\/?#:]/)[0].replace(/\.+$/, "").toLowerCase()
+    }
   }
-
-  // 2. Leading URL or domain string (e.g. web.whatsapp.com, https://music.youtube.com)
-  var domainMatch = text.match(/https?:\/\/([a-zA-Z0-9.-]+(?::\d+)?)/i)
-                 || text.match(/www\.([a-zA-Z0-9.-]+(?::\d+)?)/i)
-                 || text.match(/\b([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}(?::\d+)?)\b/i)
-  if (domainMatch && domainMatch[1]) {
-    return domainMatch[1].split(/[\/?#:]/)[0].replace(/\.+$/, "").toLowerCase()
+  var src = String(source || "").trim()
+  if (src && !/^(?:com|org|net)\.[^.]+\.[^.]+/i.test(src)) {
+    var srcHost = src.match(/^(?:https?:\/\/)?([a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}(?::\d+)?)(?:\/.*)?$/i)
+    if (srcHost && srcHost[1]) return srcHost[1].replace(/\.+$/, "").toLowerCase()
   }
-
   return ""
 }
 
@@ -203,43 +206,27 @@ function findNotificationTargets(allEntries, appRows, row) {
   var appIcon = String(row.appIcon || "").trim()
   var summary = String(row.summary || "").trim()
   var body = String(row.body || "").trim()
-
-  var webDomain = extractNotificationWebDomain(body, summary)
+  var webDomain = extractNotificationWebDomain(body, summary, row.rawBody, row.groupKey, row.source)
 
   // Pass 1: If a web domain is found, check for a matching WebApp / PWA dock entry
   if (webDomain) {
     var domainCands = getCandidates(webDomain)
     var pwaMatches = []
+    function matchesDomain(val) {
+      if (!val) return false
+      var low = String(val).toLowerCase()
+      for (var k = 0; k < domainCands.length; k++) {
+        if (low === domainCands[k] || isAppMatch(val, domainCands[k])) return true
+      }
+      return false
+    }
 
     for (var i = 0; i < allEntries.length; i++) {
       var entry = allEntries[i]
       if (!entry) continue
       var appId = entry.appId || entry.id
-
-      // A. Check if the dock entry ID matches any domain candidate
-      var idMatches = false
-      for (var k = 0; k < domainCands.length; k++) {
-        if (isAppMatch(appId, domainCands[k])) {
-          idMatches = true
-          break
-        }
-      }
-
-      // B. Check entry display name (e.g. "WhatsApp", "YouTube Music")
-      var nameMatches = false
-      if (entry.name) {
-        var nameLower = String(entry.name).toLowerCase()
-        for (var k = 0; k < domainCands.length; k++) {
-          if (nameLower === domainCands[k] || isAppMatch(entry.name, domainCands[k])) {
-            nameMatches = true
-            break
-          }
-        }
-      }
-
-      // C. Check underlying desktop entry Exec command (e.g. omarchy-launch-webapp https://web.whatsapp.com/)
-      var execMatches = false
       var dEntry = entryFor(appRows, appId)
+      var execMatches = false
       if (dEntry && (dEntry.execString || dEntry.exec)) {
         var execStr = String(dEntry.execString || dEntry.exec).toLowerCase()
         if (execStr && (execStr.indexOf("http://") >= 0 || execStr.indexOf("https://") >= 0 || execStr.indexOf("--app") >= 0)) {
@@ -252,24 +239,13 @@ function findNotificationTargets(allEntries, appRows, row) {
           }
         }
       }
-
-      // D. Check running window classes of this entry
-      var winMatches = false
+      var matched = matchesDomain(appId) || matchesDomain(entry.name) || execMatches
+                 || (dEntry && matchesDomain(dEntry.startupClass || dEntry.startupWMClass))
       var wins = entry.windowList || []
-      for (var w = 0; w < wins.length; w++) {
-        var topId = wins[w] ? stripDesktop(wins[w].appId || "") : ""
-        if (topId) {
-          for (var k = 0; k < domainCands.length; k++) {
-            if (isAppMatch(topId, domainCands[k])) {
-              winMatches = true
-              break
-            }
-          }
-        }
-        if (winMatches) break
+      for (var w = 0; !matched && w < wins.length; w++) {
+        matched = matchesDomain(wins[w] ? stripDesktop(wins[w].appId || "") : "")
       }
-
-      if (idMatches || nameMatches || execMatches || winMatches) {
+      if (matched) {
         if (pwaMatches.indexOf(entry) < 0) pwaMatches.push(entry)
       }
     }
