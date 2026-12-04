@@ -2,6 +2,16 @@
 
 All notable changes to `omadock` are documented here and published under [GitHub Releases](https://github.com/thepathless/omadock/releases).
 
+### v4.16.7 — 2026-12-04
+
+Bind `scripts/icon-theme.sh`'s rollback to the file revision it verified, so a settings writer that lands mid-revert keeps its bytes (marketplace review `#16664` follow-up by `@HANCORE-linux`).
+
+- **Take it out, then judge it** (`scripts/icon-theme-atomic.sh`, new) — a revert no longer checks a path and then mutates that path. `_take` renames the live revision into a slot inside the same directory object with one `mv`, so the bytes being judged cannot move underneath the decision; only then is it decided whether that revision is this apply's own write (recorded inode **and** recorded bytes). Ours: the pre-apply image is installed. Not ours: it is handed back under its name untouched.
+- **A move only counts when the name really carries the file** — `mv -n` exits 0 when it skips an occupied destination, so `_give_back` and the restore both verify the destination's inode after the move. A writer that recreated the path while the revision was held wins: the held revision is reported (`a newer write holds …; the revision this apply displaced is kept at …`) instead of being installed over it.
+- **A directory that is gone says so** — `omarchy-theme-set` deletes `current/theme` and moves the next theme in, so a revert bound to that unlinked directory cannot create a name in it at all; the take now reports "preserving concurrent removal" and keeps no recovery data, instead of failing the rollback.
+- **Split for the 800-line cap** — the staging and revert protocol moved to `scripts/icon-theme-atomic.sh` (`350` lines, sourced through `BASH_SOURCE[0]` so a symlinked entry point works); `scripts/icon-theme.sh` fell `798 → 586` lines.
+- **Tests** (`tests/unit/test_icon_theme_script.py`, `44/44`) — a writer landing between the check and the restore, one landing while the revision is held, and one landing before a created file is removed. Against v4.16.6's script all three fail: the newer `Adwaita-dark` is overwritten with the pre-apply `Yaru-yellow` (in two different windows) and the writer's freshly created file is deleted.
+
 ### v4.16.6 — 2026-12-04
 
 Bind `scripts/icon-theme.sh`'s rollback to the directory object it verified and join Omarchy's own theme-switch lock, plus a live gate for web-app notification routing.

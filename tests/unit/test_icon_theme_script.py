@@ -557,15 +557,16 @@ class ApplyTheme(unittest.TestCase):
         theme_dir.mkdir(parents=True)
         (theme_dir / "icons.theme").write_text("Yaru-yellow\n")
         # omarchy-theme-set's swap, placed in the one window an identity check
-        # cannot cover: after the check, before the mutation. The stub fires at
-        # the rollback's own mktemp and leaves a theme holding identical bytes.
+        # cannot cover: after the check, before the take. The stub fires when
+        # the rollback creates its take slot, which needs a live directory, and
+        # leaves a replacement theme holding identical bytes.
         marker = self.bin / "swapped"
         real_mktemp = shutil.which("mktemp")
         stub_mktemp = self.bin / "mktemp"
         stub_mktemp.write_text(
             "#!/usr/bin/env bash\n"
-            "case \"$1\" in\n"
-            "  *rollback*)\n"
+            "case \"$*\" in\n"
+            "  *rollback*|*omadock-take*)\n"
             f"    if [ ! -f '{marker}' ]; then touch '{marker}'; rm -rf '{theme_dir}'; "
             f"mkdir -p '{theme_dir}'; printf 'Papirus\\n' > '{theme_dir}/icons.theme'; fi ;;\n"
             "esac\n"
@@ -580,7 +581,10 @@ class ApplyTheme(unittest.TestCase):
             self.assertNotEqual(done.returncode, 0)
             self.assertEqual((theme_dir / "icons.theme").read_text(), "Papirus\n",
                              "the theme that replaced current/theme keeps its own icons.theme")
-            self.assertIn("preserving concurrent change", done.stderr)
+            # The directory the target lived in is gone, so there is nothing to
+            # revert and nothing to keep for recovery: the rollback says so.
+            self.assertIn("preserving concurrent removal", done.stderr)
+            self.assertNotIn("recovery data retained", done.stderr)
             self.assertEqual(gtk3.read_text(), "[Settings]\ngtk-icon-theme-name=Adwaita\n")
         finally:
             stub_mktemp.unlink()
@@ -622,6 +626,134 @@ class ApplyTheme(unittest.TestCase):
                              "the concurrent write must survive the rollback")
             self.assertEqual(gtk3.read_text(), "[Settings]\ngtk-icon-theme-name=Adwaita\n")
         finally:
+            stub_mv.unlink()
+
+
+    def test_a_write_between_the_check_and_the_restore_survives(self):
+        write_theme(self.home, "Papirus")
+        gtk3 = self.home / ".config/gtk-3.0/settings.ini"
+        gtk3.parent.mkdir(parents=True)
+        gtk3.write_text("[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        current = self.home / ".local/state/omarchy/current"
+        staged = current / "theme" / "icons.theme"
+        staged.parent.mkdir(parents=True)
+        staged.write_text("Yaru-yellow\n")
+        # A settings writer that does not take Omarchy's theme lock rewrites the
+        # file after the rollback's pre-flight check and before the mutation: it
+        # must keep what it wrote, and the revert must be abandoned instead.
+        marker = self.bin / "written"
+        real_mktemp = shutil.which("mktemp")
+        stub_mktemp = self.bin / "mktemp"
+        stub_mktemp.write_text(
+            "#!/usr/bin/env bash\n"
+            "case \"$*\" in\n"
+            "  *rollback*|*omadock-take*)\n"
+            f"    if [ ! -f '{marker}' ]; then touch '{marker}'; printf 'Adwaita-dark\\n' > '{staged}'; fi ;;\n"
+            "esac\n"
+            f"exec '{real_mktemp}' \"$@\"\n"
+        )
+        stub_mktemp.chmod(0o755)
+        stub = self.bin / "gsettings"
+        stub.write_text("#!/usr/bin/env bash\necho 'dconf error' >&2\nexit 1\n")
+        stub.chmod(0o755)
+        try:
+            done = self.apply("Papirus")
+            self.assertNotEqual(done.returncode, 0)
+            self.assertEqual(staged.read_text(), "Adwaita-dark\n",
+                             "the writer's newer revision must survive the rollback")
+            self.assertIn("preserving concurrent change", done.stderr)
+            self.assertEqual(gtk3.read_text(), "[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        finally:
+            stub_mktemp.unlink()
+
+    def test_a_write_landing_while_the_revision_is_held_wins(self):
+        write_theme(self.home, "Papirus")
+        gtk3 = self.home / ".config/gtk-3.0/settings.ini"
+        gtk3.parent.mkdir(parents=True)
+        gtk3.write_text("[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        current = self.home / ".local/state/omarchy/current"
+        theme_dir = current / "theme"
+        theme_dir.mkdir(parents=True)
+        (theme_dir / "icons.theme").write_text("Yaru-yellow\n")
+        # The writer creates a fresh file at the path while the rollback holds
+        # the revision it took: the path now holds something newer, so it wins
+        # and the held revision is reported, never installed over it.
+        marker = self.bin / "recreated"
+        real_mv = shutil.which("mv")
+        stub_mv = self.bin / "mv"
+        stub_mv.write_text(
+            "#!/usr/bin/env bash\n"
+            "case \"$*\" in\n"
+            "  *omadock-take*)\n"
+            f"    if [ ! -f '{marker}' ] && [ \"$(pwd -P)\" = '{theme_dir}' ]; then\n"
+            f"      touch '{marker}'; '{real_mv}' \"$@\" || exit $?;\n"
+            f"      printf 'Adwaita-dark\\n' > '{theme_dir}/icons.theme'; exit 0\n"
+            "    fi ;;\n"
+            "esac\n"
+            f"exec '{real_mv}' \"$@\"\n"
+        )
+        stub_mv.chmod(0o755)
+        stub = self.bin / "gsettings"
+        stub.write_text("#!/usr/bin/env bash\necho 'dconf error' >&2\nexit 1\n")
+        stub.chmod(0o755)
+        try:
+            done = self.apply("Papirus")
+            self.assertNotEqual(done.returncode, 0)
+            self.assertEqual((theme_dir / "icons.theme").read_text(), "Adwaita-dark\n",
+                             "the revision that appeared while the file was held must win")
+            self.assertIn("rollback failed restoring", done.stderr)
+            self.assertIn("kept at", done.stderr)
+            self.assertEqual(gtk3.read_text(), "[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        finally:
+            stub_mv.unlink()
+
+    def test_a_file_this_apply_created_is_not_removed_after_a_concurrent_write(self):
+        write_theme(self.home, "Papirus")
+        gtk3 = self.home / ".config/gtk-3.0/settings.ini"
+        gtk3.parent.mkdir(parents=True)
+        gtk3.write_text("[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        current = self.home / ".local/state/omarchy/current"
+        (current / "theme").mkdir(parents=True)
+        (current / "theme" / "icons.theme").write_text("Yaru-yellow\n")
+        # gtk-4.0/settings.ini did not exist before this apply, so reverting it
+        # means removing it - unless a writer got there first. The writer lands
+        # after the pre-flight check and before the mutation, in the one turn
+        # each protocol has: the take, or the removal itself.
+        gtk4_dir = self.home / ".config/gtk-4.0"
+        gtk4 = gtk4_dir / "settings.ini"
+        marker = self.bin / "written4"
+        real_rm = shutil.which("rm")
+        real_mv = shutil.which("mv")
+        stub_rm = self.bin / "rm"
+        stub_rm.write_text(
+            "#!/usr/bin/env bash\n"
+            f"if [ ! -f '{marker}' ] && [ \"$(pwd -P)\" = '{gtk4_dir}' ] && [ \"${{2:-}}\" = './settings.ini' ]; then\n"
+            f"  touch '{marker}'; printf 'Adwaita\\n' > './settings.ini'\n"
+            "fi\n"
+            f"exec '{real_rm}' \"$@\"\n"
+        )
+        stub_rm.chmod(0o755)
+        stub_mv = self.bin / "mv"
+        stub_mv.write_text(
+            "#!/usr/bin/env bash\n"
+            f"if [ ! -f '{marker}' ] && [ \"$(pwd -P)\" = '{gtk4_dir}' ] && [ \"${{2:-}}\" = './settings.ini' ] &&\n"
+            "   case \"$*\" in *omadock-take*) true ;; *) false ;; esac; then\n"
+            f"  touch '{marker}'; printf 'Adwaita\\n' > './settings.ini'\n"
+            "fi\n"
+            f"exec '{real_mv}' \"$@\"\n"
+        )
+        stub_mv.chmod(0o755)
+        stub = self.bin / "gsettings"
+        stub.write_text("#!/usr/bin/env bash\necho 'dconf error' >&2\nexit 1\n")
+        stub.chmod(0o755)
+        try:
+            done = self.apply("Papirus")
+            self.assertNotEqual(done.returncode, 0)
+            self.assertTrue(gtk4.exists(), "the writer's file must not be removed")
+            self.assertEqual(gtk4.read_text(), "Adwaita\n")
+            self.assertIn("preserving concurrent change", done.stderr)
+        finally:
+            stub_rm.unlink()
             stub_mv.unlink()
 
 class InstallTheme(unittest.TestCase):
@@ -746,6 +878,9 @@ class InstallTheme(unittest.TestCase):
         self.assertEqual(count, 1, "the script's pinned constant moved")
         path = self.bin / "icon-theme-local-pin.sh"
         path.write_text(patched)
+        # The script sources its staging/revert primitives from a sibling file.
+        shutil.copy(SCRIPT.parent / "icon-theme-atomic.sh",
+                    self.bin / "icon-theme-atomic.sh")
         return path
 
     def head_of(self, repo):
