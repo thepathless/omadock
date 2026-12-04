@@ -69,6 +69,11 @@ test("extractNotificationWebDomain", () => {
   assert.equal(M.extractNotificationWebDomain('<a href="https://web.whatsapp.com/">x</a>', ""), "web.whatsapp.com")
   assert.equal(M.extractNotificationWebDomain("", "Visit https://Music.YouTube.com/watch"), "music.youtube.com")
   assert.equal(M.extractNotificationWebDomain("hello", ""), "")
+  assert.equal(M.extractNotificationWebDomain("hi", "Sender", '<a href="https://web.whatsapp.com/">web.whatsapp.com</a>\n\nhi', "", ""), "web.whatsapp.com")
+  assert.equal(M.extractNotificationWebDomain("hi", "Sender", "", "web:web.whatsapp.com", "web.whatsapp.com"), "web.whatsapp.com")
+  assert.equal(M.extractNotificationWebDomain("hi", "Sender", "", "app:helium", "web.whatsapp.com"), "web.whatsapp.com")
+  assert.equal(M.extractNotificationWebDomain("hi", "Sender", "", "", "app.slack.com"), "app.slack.com")
+  assert.equal(M.extractNotificationWebDomain("hi", "Sender", "", "app:slack", "com.slack.Slack"), "")
 })
 
 test("serializePinned and parsePinned round-trip", () => {
