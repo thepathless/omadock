@@ -106,11 +106,10 @@ list_themes() {
   done < <(theme_dirs)
 }
 
-# Reject managed symlinks, non-regular targets, and unwritable paths/parents before
-# mutating gsettings or any config file so a partial apply never lands.
+# Reject managed symlinks, non-regular targets, non-directory ancestors, and
+# unwritable paths/parents before mutating any config file or gsettings.
 preflight_target() {
-  local file=$1 dir
-  dir=$(dirname "$file")
+  local file=$1 anc writable=""
   if [ -L "$file" ]; then
     echo "icon-theme: refusing managed symlink: $file" >&2
     return 7
@@ -119,15 +118,30 @@ preflight_target() {
     echo "icon-theme: target is not a regular file: $file" >&2
     return 1
   fi
-  if [ -e "$file" ] && { [ ! -w "$file" ] || [ ! -w "$dir" ]; }; then
+  if [ -e "$file" ] && [ ! -w "$file" ]; then
     echo "icon-theme: cannot write to $file" >&2
     return 1
   fi
-  while [ ! -e "$dir" ] && [ "$dir" != "/" ] && [ "$dir" != "$HOME" ]; do
-    dir=$(dirname "$dir")
+  anc=$(dirname "$file")
+  while [ "$anc" != "/" ]; do
+    if [ -e "$anc" ] || [ -L "$anc" ]; then
+      if [ ! -d "$anc" ]; then
+        echo "icon-theme: ancestor is not a directory: $anc" >&2
+        return 1
+      fi
+      if [ -z "$writable" ]; then
+        if [ ! -w "$anc" ]; then
+          echo "icon-theme: directory is not writable: $anc" >&2
+          return 1
+        fi
+        writable=1
+      fi
+    fi
+    [ "$anc" = "$HOME" ] && break
+    anc=$(dirname "$anc")
   done
-  if [ -d "$dir" ] && [ ! -w "$dir" ]; then
-    echo "icon-theme: directory is not writable: $dir" >&2
+  if [ -z "$writable" ]; then
+    echo "icon-theme: no writable parent directory for $file" >&2
     return 1
   fi
   return 0
@@ -145,7 +159,7 @@ preflight_apply_targets() {
   preflight_target "$HOME/.config/gtk-3.0/settings.ini" || return $?
   preflight_target "$HOME/.config/gtk-4.0/settings.ini" || return $?
   preflight_target "$HOME/.icons/default/index.theme" || return $?
-  if [ -d "$(dirname "$staged")" ] || [ -L "$staged" ]; then
+  if [ -d "$(dirname "$staged")" ] || [ -e "$staged" ] || [ -L "$staged" ]; then
     preflight_target "$staged" || return $?
   fi
   for opt in "$HOME/.config/kdeglobals" "$HOME/.config/qt5ct/qt5ct.conf" "$HOME/.config/qt6ct/qt6ct.conf"; do
@@ -273,26 +287,96 @@ write_qtct() {
   commit_tmp "$tmp" "$file"
 }
 
-apply_theme() {
-  local theme=$1 staged="$HOME/.local/state/omarchy/current/theme/icons.theme"
+_rollback_apply() {
+  local bk_dir=$1
+  shift
+  local i n_files=$1
+  shift
+  local files=() bks=() dirs=()
+  for ((i = 0; i < n_files; i++)); do
+    files+=("$1"); shift
+    bks+=("$1"); shift
+  done
+  dirs=("$@")
+  for ((i = 0; i < n_files; i++)); do
+    if [ -n "${bks[$i]}" ]; then
+      cp -fp -- "${bks[$i]}" "${files[$i]}" >/dev/null 2>&1 || cat "${bks[$i]}" > "${files[$i]}" 2>/dev/null || true
+    else
+      rm -f -- "${files[$i]}" 2>/dev/null || true
+    fi
+  done
+  for ((i = ${#dirs[@]} - 1; i >= 0; i--)); do
+    rmdir -- "${dirs[$i]}" 2>/dev/null || true
+  done
+  rm -rf -- "$bk_dir"
+}
 
-  preflight_apply_targets || return $?
-  if command -v gsettings >/dev/null 2>&1; then
-    gsettings set org.gnome.desktop.interface icon-theme "$theme" >/dev/null 2>&1 || true
-  fi
-  write_gtk_settings "$HOME/.config/gtk-3.0/settings.ini" "$theme" || return $?
-  write_gtk_settings "$HOME/.config/gtk-4.0/settings.ini" "$theme" || return $?
-  if ! mkdir -p "$HOME/.icons/default"; then
-    echo "icon-theme: failed creating $HOME/.icons/default" >&2
+apply_gsettings() {
+  local theme=$1 g_err
+  command -v gsettings >/dev/null 2>&1 || return 0
+  if ! g_err=$(gsettings set org.gnome.desktop.interface icon-theme "$theme" 2>&1); then
+    echo "icon-theme: gsettings failed${g_err:+: $g_err}" >&2
     return 1
   fi
-  write_plain "$HOME/.icons/default/index.theme" $'[Icon Theme]\nInherits='"$theme" || return $?
-  if [ -d "$(dirname "$staged")" ]; then
-    write_plain "$staged" "$theme" || return $?
+}
+
+apply_theme() {
+  local theme=$1 staged="$HOME/.local/state/omarchy/current/theme/icons.theme"
+  local bk_dir target d rc idx=0
+  local snap_args=() created_dirs=()
+
+  preflight_apply_targets || return $?
+
+  bk_dir=$(mktemp -d "${TMPDIR:-/tmp}/.omadock-theme-apply.XXXXXX") || {
+    echo "icon-theme: failed allocating backup directory" >&2
+    return 1
+  }
+  for d in "$HOME/.config" "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0" "$HOME/.icons" "$HOME/.icons/default"; do
+    [ -e "$d" ] || created_dirs+=("$d")
+  done
+  for target in \
+    "$HOME/.config/gtk-3.0/settings.ini" \
+    "$HOME/.config/gtk-4.0/settings.ini" \
+    "$HOME/.icons/default/index.theme" \
+    "$staged" \
+    "$HOME/.config/kdeglobals" \
+    "$HOME/.config/qt5ct/qt5ct.conf" \
+    "$HOME/.config/qt6ct/qt6ct.conf"
+  do
+    if [ "$target" = "$staged" ] && [ ! -d "$(dirname "$staged")" ]; then
+      continue
+    fi
+    if [ -f "$target" ]; then
+      if ! cp -p -- "$target" "$bk_dir/b_$idx"; then
+        rm -rf -- "$bk_dir"
+        echo "icon-theme: failed backing up $target" >&2
+        return 1
+      fi
+      snap_args+=("$target" "$bk_dir/b_$idx")
+      idx=$((idx + 1))
+    else
+      snap_args+=("$target" "")
+    fi
+  done
+  local n_files=$(( ${#snap_args[@]} / 2 ))
+
+  local ok=1 rc=1
+  write_gtk_settings "$HOME/.config/gtk-3.0/settings.ini" "$theme" &&
+    write_gtk_settings "$HOME/.config/gtk-4.0/settings.ini" "$theme" &&
+    { mkdir -p "$HOME/.icons/default" || { echo "icon-theme: failed creating $HOME/.icons/default" >&2; false; }; } &&
+    write_plain "$HOME/.icons/default/index.theme" $'[Icon Theme]\nInherits='"$theme" &&
+    { [ ! -d "$(dirname "$staged")" ] || write_plain "$staged" "$theme"; } &&
+    write_kde "$theme" &&
+    write_qtct "$HOME/.config/qt5ct/qt5ct.conf" "$theme" &&
+    write_qtct "$HOME/.config/qt6ct/qt6ct.conf" "$theme" &&
+    apply_gsettings "$theme" &&
+    ok=0 || rc=$?
+
+  if [ "$ok" -ne 0 ]; then
+    _rollback_apply "$bk_dir" "$n_files" "${snap_args[@]}" "${created_dirs[@]}"
+    return "$rc"
   fi
-  write_kde "$theme" || return $?
-  write_qtct "$HOME/.config/qt5ct/qt5ct.conf" "$theme" || return $?
-  write_qtct "$HOME/.config/qt6ct/qt6ct.conf" "$theme" || return $?
+  rm -rf -- "$bk_dir"
   printf '%s\n' "$theme"
 }
 
