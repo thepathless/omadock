@@ -326,6 +326,97 @@ class ApplyTheme(unittest.TestCase):
         self.assertFalse((self.home / ".config/gtk-4.0").exists())
         self.assertFalse((self.home / ".icons").exists())
 
+    def test_rollback_skips_unwritten_targets_including_concurrent_omarchy_update(self):
+        write_theme(self.home, "Papirus")
+        gtk3 = self.home / ".config/gtk-3.0/settings.ini"
+        gtk3.parent.mkdir(parents=True)
+        gtk3.write_text("[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        staged = self.home / ".local/state/omarchy/current/theme/icons.theme"
+        staged.parent.mkdir(parents=True)
+        staged.write_text("Yaru-yellow\n")
+        real_mv = shutil.which("mv")
+        count_file = self.bin / "mv-count-unwritten"
+        stub_mv = self.bin / "mv"
+        # First mv commits gtk-3.0; right as gtk-4.0 fails, a concurrent theme switch
+        # writes a newer icons.theme before rollback starts. Rollback must not overwrite it.
+        stub_mv.write_text(
+            "#!/usr/bin/env bash\n"
+            f"n=$(cat '{count_file}' 2>/dev/null || echo 0)\n"
+            "n=$((n + 1))\n"
+            f"printf '%s\\n' \"$n\" > '{count_file}'\n"
+            "if [ \"$n\" -eq 2 ]; then\n"
+            f"  printf 'Tokyo-Night\\n' > '{staged}'\n"
+            "  exit 1\n"
+            "fi\n"
+            f"exec '{real_mv}' \"$@\"\n"
+        )
+        stub_mv.chmod(0o755)
+        try:
+            done = self.apply("Papirus")
+            self.assertNotEqual(done.returncode, 0)
+            self.assertEqual(gtk3.read_text(), "[Settings]\ngtk-icon-theme-name=Adwaita\n")
+            self.assertEqual(staged.read_text(), "Tokyo-Night\n")
+            self.assertFalse((self.home / ".config/gtk-4.0").exists())
+        finally:
+            stub_mv.unlink()
+
+    def test_rollback_preserves_concurrent_change_to_owned_target_and_concurrent_dir_entry(self):
+        write_theme(self.home, "Papirus")
+        gtk3 = self.home / ".config/gtk-3.0/settings.ini"
+        gtk3.parent.mkdir(parents=True)
+        gtk3.write_text("[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        staged = self.home / ".local/state/omarchy/current/theme/icons.theme"
+        staged.parent.mkdir(parents=True)
+        staged.write_text("Yaru-yellow\n")
+        extra_in_icons = self.home / ".icons/default/custom.cursor"
+        stub = self.bin / "gsettings"
+        # Simulate a concurrent Omarchy update to icons.theme and a concurrent file
+        # dropped inside newly created ~/.icons/default after this apply wrote them.
+        stub.write_text(
+            "#!/usr/bin/env bash\n"
+            f"printf 'Tokyo-Night\\n' > '{staged}'\n"
+            f"printf 'cursor\\n' > '{extra_in_icons}'\n"
+            "echo 'dconf error' >&2\n"
+            "exit 1\n"
+        )
+        stub.chmod(0o755)
+        done = self.apply("Papirus")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("preserving concurrent change", done.stderr)
+        self.assertEqual(gtk3.read_text(), "[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        self.assertEqual(staged.read_text(), "Tokyo-Night\n")
+        self.assertEqual(extra_in_icons.read_text(), "cursor\n")
+        self.assertFalse((self.home / ".config/gtk-4.0").exists())
+
+    def test_failed_rollback_retains_recovery_data_with_manifest(self):
+        write_theme(self.home, "Papirus")
+        gtk3 = self.home / ".config/gtk-3.0/settings.ini"
+        gtk3.parent.mkdir(parents=True)
+        gtk3.write_text("[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        tmpdir = Path(tempfile.mkdtemp())
+        stub = self.bin / "gsettings"
+        stub.write_text(
+            "#!/usr/bin/env bash\n"
+            f"chmod 0444 '{gtk3}'\n"
+            f"chmod 0555 '{gtk3.parent}'\n"
+            "exit 1\n"
+        )
+        stub.chmod(0o755)
+        try:
+            done = run(["apply", "Papirus"], self.home, self.path, {"TMPDIR": str(tmpdir)})
+            self.assertNotEqual(done.returncode, 0)
+            self.assertIn("recovery data retained at", done.stderr)
+            retained = list(tmpdir.glob(".omadock-theme-apply.*"))
+            self.assertEqual(len(retained), 1, done.stderr)
+            manifest = (retained[0] / "recovery.tsv").read_text()
+            self.assertIn(str(gtk3), manifest)
+            pre_files = list(retained[0].glob("pre_*"))
+            self.assertTrue(any("gtk-icon-theme-name=Adwaita" in p.read_text() for p in pre_files))
+        finally:
+            gtk3.parent.chmod(0o755)
+            gtk3.chmod(0o644)
+            shutil.rmtree(tmpdir, ignore_errors=True)
+
 
 class InstallTheme(unittest.TestCase):
     def setUp(self):

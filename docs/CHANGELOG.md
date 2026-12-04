@@ -2,6 +2,14 @@
 
 All notable changes to `omadock` are documented here and published under [GitHub Releases](https://github.com/thepathless/omadock/releases).
 
+### v4.16.4 — 2026-12-04
+
+Scope `scripts/icon-theme.sh` rollback strictly to owned writes, preserve concurrent changes, and retain recovery backups when rollback fails.
+
+- **Owned-write & directory tracking** — `apply_theme` records targets in `_APPLY_OWNED_FILES` / `_APPLY_CREATED_DIRS` only after `commit_tmp` or `_ensure_dir` creates/updates them, never restoring or deleting targets that were never written.
+- **Concurrent-change preservation** — before rolling back an owned file (`_rollback_apply`), compares disk contents against the staged copy (`owned_*`) written by this apply and skips restoring/removing any target modified, symlinked, or replaced concurrently (such as concurrent Omarchy `icons.theme` updates) or any created directory that now holds concurrent entries.
+- **Recovery retention on rollback failure** — if any restore, delete, or `rmdir` fails during `_rollback_apply`, preserves the backup directory with `recovery.tsv` mapping failed targets to their `pre_*` backups and reports its path on stderr (`tests/unit/test_icon_theme_script.py`, 35/35 passing).
+
 ### v4.16.3 — 2026-12-04
 
 Harden `scripts/icon-theme.sh` pre-flight ancestor validation, transactional rollback, and `gsettings` error propagation.
