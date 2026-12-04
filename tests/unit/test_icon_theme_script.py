@@ -507,6 +507,123 @@ class ApplyTheme(unittest.TestCase):
             shutil.rmtree(tmpdir, ignore_errors=True)
 
 
+    def test_the_theme_switch_lock_is_held_while_the_apply_writes(self):
+        write_theme(self.home, "Papirus")
+        lock = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / "omarchy-theme-set.lock"
+        stub = self.bin / "gsettings"
+        # gsettings is the last thing an apply does before it succeeds, so if the
+        # lock is free here it was never held across the writes.
+        stub.write_text(
+            "#!/usr/bin/env bash\n"
+            f"if flock -n '{lock}' true; then printf 'free\\n' >> {self.log}; "
+            f"else printf 'held\\n' >> {self.log}; fi\n"
+            "exit 0\n"
+        )
+        stub.chmod(0o755)
+        done = self.apply("Papirus")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.log.read_text().strip(), "held",
+                         "an apply must join Omarchy's theme-set lock while it writes")
+
+    def test_a_theme_switch_in_flight_warns_and_does_not_fail_the_apply(self):
+        write_theme(self.home, "Papirus")
+        lock = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / "omarchy-theme-set.lock"
+        holder = subprocess.Popen(
+            ["bash", "-c", f"exec 7>'{lock}' && flock -w 10 7 && sleep 6"],
+            start_new_session=True)
+        try:
+            deadline = time.time() + 5
+            while time.time() < deadline:
+                if subprocess.run(["flock", "-n", str(lock), "true"],
+                                  capture_output=True).returncode != 0:
+                    break
+                time.sleep(0.05)
+            done = run(["apply", "Papirus"], self.home, self.path,
+                       {"OMADOCK_THEME_LOCK_WAIT": "1"})
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(done.stdout.strip(), "Papirus")
+            self.assertIn("theme switch is in progress", done.stderr)
+        finally:
+            os.killpg(holder.pid, signal.SIGTERM)
+            holder.wait(timeout=5)
+
+    def test_a_theme_directory_swapped_after_the_identity_check_cannot_receive_the_rollback(self):
+        write_theme(self.home, "Papirus")
+        gtk3 = self.home / ".config/gtk-3.0/settings.ini"
+        gtk3.parent.mkdir(parents=True)
+        gtk3.write_text("[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        current = self.home / ".local/state/omarchy/current"
+        theme_dir = current / "theme"
+        theme_dir.mkdir(parents=True)
+        (theme_dir / "icons.theme").write_text("Yaru-yellow\n")
+        # omarchy-theme-set's swap, placed in the one window an identity check
+        # cannot cover: after the check, before the mutation. The stub fires at
+        # the rollback's own mktemp and leaves a theme holding identical bytes.
+        marker = self.bin / "swapped"
+        real_mktemp = shutil.which("mktemp")
+        stub_mktemp = self.bin / "mktemp"
+        stub_mktemp.write_text(
+            "#!/usr/bin/env bash\n"
+            "case \"$1\" in\n"
+            "  *rollback*)\n"
+            f"    if [ ! -f '{marker}' ]; then touch '{marker}'; rm -rf '{theme_dir}'; "
+            f"mkdir -p '{theme_dir}'; printf 'Papirus\\n' > '{theme_dir}/icons.theme'; fi ;;\n"
+            "esac\n"
+            f"exec '{real_mktemp}' \"$@\"\n"
+        )
+        stub_mktemp.chmod(0o755)
+        stub = self.bin / "gsettings"
+        stub.write_text("#!/usr/bin/env bash\necho 'dconf error' >&2\nexit 1\n")
+        stub.chmod(0o755)
+        try:
+            done = self.apply("Papirus")
+            self.assertNotEqual(done.returncode, 0)
+            self.assertEqual((theme_dir / "icons.theme").read_text(), "Papirus\n",
+                             "the theme that replaced current/theme keeps its own icons.theme")
+            self.assertIn("preserving concurrent change", done.stderr)
+            self.assertEqual(gtk3.read_text(), "[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        finally:
+            stub_mktemp.unlink()
+
+    def test_a_write_landing_right_after_the_commit_is_not_rolled_back(self):
+        write_theme(self.home, "Papirus")
+        gtk3 = self.home / ".config/gtk-3.0/settings.ini"
+        gtk3.parent.mkdir(parents=True)
+        gtk3.write_text("[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        current = self.home / ".local/state/omarchy/current"
+        staged = current / "theme" / "icons.theme"
+        staged.parent.mkdir(parents=True)
+        staged.write_text("Yaru-yellow\n")
+        # A writer lands between this run's rename and its identity record: the
+        # same bytes, a new inode. Rolling that file back would clobber it.
+        real_mv = shutil.which("mv")
+        stub_mv = self.bin / "mv"
+        stub_mv.write_text(
+            "#!/usr/bin/env bash\n"
+            "target=$2\n"
+            "[ \"${1:-}\" = \"--\" ] && target=$3\n"
+            "case \"$target\" in\n"
+            "  ./icons.theme|*current/theme/icons.theme)\n"
+            f"    '{real_mv}' \"$@\" || exit $?\n"
+            f"    printf 'Papirus\\n' > '{staged}.conc' && '{real_mv}' -f '{staged}.conc' '{staged}'\n"
+            "    exit 0 ;;\n"
+            "esac\n"
+            f"exec '{real_mv}' \"$@\"\n"
+        )
+        stub_mv.chmod(0o755)
+        stub = self.bin / "gsettings"
+        stub.write_text("#!/usr/bin/env bash\necho 'dconf error' >&2\nexit 1\n")
+        stub.chmod(0o755)
+        try:
+            done = self.apply("Papirus")
+            self.assertNotEqual(done.returncode, 0)
+            self.assertIn("failed updating", done.stderr)
+            self.assertEqual(staged.read_text(), "Papirus\n",
+                             "the concurrent write must survive the rollback")
+            self.assertEqual(gtk3.read_text(), "[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        finally:
+            stub_mv.unlink()
+
 class InstallTheme(unittest.TestCase):
     def setUp(self):
         self.home = Path(tempfile.mkdtemp())
