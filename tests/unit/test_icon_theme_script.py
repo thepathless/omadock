@@ -192,6 +192,73 @@ class ApplyTheme(unittest.TestCase):
         self.assertFalse(self.log.exists(), "gsettings must not be called for a rejected id")
         self.assertFalse((self.home / ".config/gtk-3.0/settings.ini").exists())
 
+    def test_managed_symlinks_are_refused_before_any_setting_changes(self):
+        write_theme(self.home, "Papirus")
+        managed = self.home / "managed-config"
+        managed.mkdir(parents=True)
+        for rel in (
+            ".config/gtk-3.0/settings.ini",
+            ".config/gtk-4.0/settings.ini",
+            ".config/kdeglobals",
+            ".config/qt5ct/qt5ct.conf",
+            ".config/qt6ct/qt6ct.conf",
+            ".icons/default/index.theme",
+            ".local/state/omarchy/current/theme/icons.theme",
+        ):
+            with self.subTest(rel=rel):
+                home = Path(tempfile.mkdtemp())
+                write_theme(home, "Papirus")
+                target_file = home / "store.conf"
+                target_file.write_text("managed\n")
+                link = home / rel
+                link.parent.mkdir(parents=True, exist_ok=True)
+                link.symlink_to(target_file)
+                done = run(["apply", "Papirus"], home, self.path)
+                self.assertEqual(done.returncode, 7, done.stderr)
+                self.assertIn("managed symlink", done.stderr)
+                self.assertEqual(done.stdout.strip(), "")
+                self.assertTrue(link.is_symlink())
+                self.assertEqual(os.readlink(link), str(target_file))
+                self.assertEqual(target_file.read_text(), "managed\n")
+                self.assertFalse(self.log.exists(), "gsettings must not run before symlink check")
+                # Dangling symlink (missing target) must still be refused intact.
+                target_file.unlink()
+                done2 = run(["apply", "Papirus"], home, self.path)
+                self.assertEqual(done2.returncode, 7, done2.stderr)
+                self.assertTrue(link.is_symlink())
+                shutil.rmtree(home, ignore_errors=True)
+
+    def test_write_failure_surfaces_nonzero_without_partial_changes_or_success_output(self):
+        write_theme(self.home, "Papirus")
+        qt6 = self.home / ".config/qt6ct/qt6ct.conf"
+        qt6.parent.mkdir(parents=True)
+        qt6.write_text("[Appearance]\nicon_theme=Adwaita\n")
+        qt6.chmod(0o444)
+        try:
+            done = self.apply("Papirus")
+            self.assertNotEqual(done.returncode, 0)
+            self.assertTrue(done.stderr.strip())
+            self.assertEqual(done.stdout.strip(), "")
+            self.assertFalse(self.log.exists(), "gsettings must not run when a target is unwritable")
+            self.assertFalse((self.home / ".config/gtk-3.0/settings.ini").exists())
+            self.assertEqual(qt6.read_text(), "[Appearance]\nicon_theme=Adwaita\n")
+            self.assertEqual(list(qt6.parent.glob("qt6ct.conf.*")), [])
+        finally:
+            qt6.chmod(0o644)
+
+        # Runtime failure during commit (stub mv fails) must surface stderr/non-zero and clean temp files.
+        bad_mv = self.bin / "mv"
+        bad_mv.write_text("#!/usr/bin/env bash\nexit 1\n")
+        bad_mv.chmod(0o755)
+        try:
+            done_mv = self.apply("Papirus")
+            self.assertNotEqual(done_mv.returncode, 0)
+            self.assertIn("failed", done_mv.stderr)
+            self.assertEqual(done_mv.stdout.strip(), "")
+            self.assertEqual(list((self.home / ".config/gtk-3.0").glob("settings.ini.*")), [])
+        finally:
+            bad_mv.unlink()
+
 
 class InstallTheme(unittest.TestCase):
     def setUp(self):
