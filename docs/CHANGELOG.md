@@ -2,6 +2,13 @@
 
 All notable changes to `omadock` are documented here and published under [GitHub Releases](https://github.com/thepathless/omadock/releases).
 
+### v4.16.3 — 2026-12-04
+
+Harden `scripts/icon-theme.sh` pre-flight ancestor validation, transactional rollback, and `gsettings` error propagation.
+
+- **Non-directory ancestor rejection** — `preflight_target` walks existing ancestors up to `$HOME`, refusing any non-directory ancestor (regular file or broken symlink) before modifying any config or calling `gsettings`.
+- **Transactional rollback & `gsettings` error reporting** — `apply_theme` snapshots touched config files and newly created directories before writing, applies `gsettings set` cleanly (failing non-zero with its stderr if `gsettings` fails instead of ignoring errors), and rolls back all modified/created files and directories via `_rollback_apply` if any step fails (`tests/unit/test_icon_theme_script.py`, 32/32 passing).
+
 ### v4.16.2 — 2026-12-04
 
 Preserve managed config symlinks and fail loudly on write errors in `scripts/icon-theme.sh`.
