@@ -30,6 +30,20 @@
 
 set -uo pipefail
 
+# The staging and revert primitives live in their own file: one concern per file,
+# and the file-size cap is a hard gate (tests/static/structure-check.py).
+# No external tools: some callers run with a PATH that holds only stubs.
+case "${BASH_SOURCE[0]}" in
+  */*) _icon_theme_dir=${BASH_SOURCE[0]%/*} ;;
+  *) _icon_theme_dir=. ;;
+esac
+if [ ! -r "$_icon_theme_dir/icon-theme-atomic.sh" ]; then
+  echo "icon-theme: missing icon-theme-atomic.sh beside this script" >&2
+  exit 1
+fi
+# shellcheck source=scripts/icon-theme-atomic.sh
+. "$_icon_theme_dir/icon-theme-atomic.sh"
+
 theme_dirs() {
   printf '%s\n' "$HOME/.icons" "$HOME/.local/share/icons" /usr/share/icons
 }
@@ -169,185 +183,6 @@ preflight_apply_targets() {
   done
 }
 
-_APPLY_BK_DIR=""
-_APPLY_IDX=0
-_APPLY_OWNED_FILES=()
-_APPLY_PRE_BKS=()
-_APPLY_OWNED_COPIES=()
-_APPLY_FILE_IDS=()
-_APPLY_DIR_IDS=()
-_APPLY_CREATED_DIRS=()
-_APPLY_CREATED_DIR_IDS=()
-
-# Identity of an object, not of its name: `%d:%i` of what the path resolves to.
-# A directory replaced at a path keeps the name and gets a new inode, so this is
-# what separates "the object this apply wrote" from "whatever is there now".
-_path_id() {
-  stat -L -c '%d:%i' -- "$1" 2>/dev/null
-}
-
-_files_equal() {
-  local a=$1 b=$2
-  if command -v cmp >/dev/null 2>&1; then
-    cmp -s -- "$a" "$b" 2>/dev/null
-    return $?
-  fi
-  [ "$(cksum < "$a" 2>/dev/null)" = "$(cksum < "$b" 2>/dev/null)" ]
-}
-
-_dir_has_entries() {
-  local d=$1 f
-  for f in "$d"/* "$d"/.[!.]* "$d"/..?*; do
-    { [ -e "$f" ] || [ -L "$f" ]; } && return 0
-  done
-  return 1
-}
-
-# Restore or remove one target inside the directory object this apply wrote it
-# in: the subshell's working directory is a kernel reference to that object, so
-# the mutation lands in what was verified, never in a directory that replaced
-# the path in between (`stat .` is that object by construction; the path is
-# then read from outside to notice a swap that happened before the cd).
-# Omarchy's theme switch deletes current/theme and moves a new one in, which is
-# how a rollback would otherwise restore an old icons.theme into it.
-#   1 dir  2 dir identity  3 basename  4 file identity  5 what we wrote
-#   6 the pre-apply copy ("" removes it)
-# rc: 0 restored, 4 removed, 2 preserved, 3 gone, 1 failed (recovery recorded).
-_bound_rollback() {
-  local dir=$1 want=$2 base=$3 file_id=$4 owned=$5 pre=$6
-  (
-    cd -- "$dir" 2>/dev/null || exit 1
-    [ -n "$want" ] && [ "$(_path_id .)" = "$want" ] || exit 2
-    [ "$(_path_id "$dir")" = "$want" ] || exit 2
-    [ -L "./$base" ] && exit 2
-    [ -e "./$base" ] || exit 3
-    [ -f "./$base" ] || exit 2
-    [ -n "$file_id" ] && [ "$(_path_id "./$base")" = "$file_id" ] || exit 2
-    [ -n "$owned" ] && _files_equal "./$base" "$owned" || exit 2
-    if [ -z "$pre" ]; then
-      rm -f -- "./$base" && exit 4
-      [ "$(_path_id "$dir")" = "$want" ] && exit 1
-      exit 2
-    fi
-    tmp=$(mktemp "./.omadock-rollback.XXXXXX") || { [ "$(_path_id "$dir")" = "$want" ] && exit 1; exit 2; }
-    if cp -p -- "$pre" "$tmp" && mv -- "$tmp" "./$base"; then exit 0; fi
-    rm -f -- "$tmp"
-    [ "$(_path_id "$dir")" = "$want" ] && exit 1
-    exit 2
-  )
-}
-
-# Remove a directory this apply created, by identity, from inside its parent.
-# rc: 0 removed, 2 preserved, 3 already gone, 1 failed.
-_bound_rmdir() {
-  local parent=$1 want=$2 base=$3
-  (
-    cd -- "$parent" 2>/dev/null || exit 1
-    [ -L "./$base" ] && exit 2
-    [ -d "./$base" ] || exit 3
-    [ -n "$want" ] && [ "$(_path_id "./$base")" = "$want" ] || exit 2
-    _dir_has_entries "./$base" && exit 2
-    rmdir -- "./$base" && exit 0
-    exit 1
-  )
-}
-
-_ensure_dir() {
-  local dir=$1 cur=$1 part i did missing=()
-  if [ -z "${_APPLY_BK_DIR:-}" ]; then
-    mkdir -p -- "$dir" || { echo "icon-theme: failed creating $dir" >&2; return 1; }
-    return 0
-  fi
-  while [ "$cur" != "/" ] && [ "$cur" != "." ]; do
-    [ -e "$cur" ] || [ -L "$cur" ] && break
-    missing+=("$cur")
-    cur=$(dirname "$cur")
-  done
-  for ((i = ${#missing[@]} - 1; i >= 0; i--)); do
-    part=${missing[$i]}
-    if mkdir -- "$part" 2>/dev/null; then
-      did=$(_path_id "$part" || true)
-      _APPLY_CREATED_DIRS+=("$part")
-      _APPLY_CREATED_DIR_IDS+=("$did")
-    elif [ ! -d "$part" ] || [ -L "$part" ]; then
-      echo "icon-theme: failed creating $part" >&2
-      return 1
-    fi
-  done
-  [ -d "$dir" ] && [ ! -L "$dir" ] || { echo "icon-theme: failed creating $dir" >&2; return 1; }
-}
-
-# Install a staged file as $file inside the directory object $file names now: the
-# subshell cd's into it, records its identity from `.`, stages the content there
-# and renames inside it, so the recorded identity and the installed file belong
-# to the object verified, never to a path swapped afterwards. The installed
-# identity is the new file's inode read before the rename (rename preserves it),
-# so rollback can tell our write from anyone else's.
-commit_tmp() {
-  local tmp=$1 file=$2 pre_bk="" owned_bk="" dir base ids rc did fid pre_rec
-  if [ -L "$file" ]; then
-    rm -f "$tmp"
-    echo "icon-theme: refusing managed symlink: $file" >&2
-    return 7
-  fi
-  if [ -n "${_APPLY_BK_DIR:-}" ]; then
-    if [ -e "$file" ] && [ ! -f "$file" ]; then
-      rm -f "$tmp"
-      echo "icon-theme: target is not a regular file: $file" >&2
-      return 1
-    fi
-    pre_bk="$_APPLY_BK_DIR/pre_${_APPLY_IDX}"
-    owned_bk="$_APPLY_BK_DIR/owned_${_APPLY_IDX}"
-    if ! cp -p -- "$tmp" "$owned_bk"; then
-      rm -f "$tmp" "$owned_bk"
-      echo "icon-theme: failed staging rollback record for $file" >&2
-      return 1
-    fi
-  fi
-  dir=$(dirname -- "$file")
-  base=$(basename -- "$file")
-  ids=$(
-    cd -- "$dir" 2>/dev/null || exit 1
-    did=$(_path_id .) || exit 1
-    [ -n "$did" ] && [ "$(_path_id "$dir")" = "$did" ] || exit 1
-    pre_rec=""
-    if [ -n "$pre_bk" ] && { [ -e "./$base" ] || [ -L "./$base" ]; }; then
-      [ -L "./$base" ] && exit 2
-      [ -f "./$base" ] || exit 1
-      cp -p -- "./$base" "$pre_bk" || exit 1
-      pre_rec=$pre_bk
-    fi
-    stage=$(mktemp "./.omadock-commit.XXXXXX") || exit 1
-    cp -p -- "$tmp" "$stage" || { rm -f -- "$stage"; exit 1; }
-    fid=$(_path_id "$stage") || { rm -f -- "$stage"; exit 1; }
-    mv -- "$stage" "./$base" || { rm -f -- "$stage"; exit 1; }
-    # A rename keeps the inode; anything else is not the atomic write this
-    # promises, so it is a failure and never recorded as an owned file.
-    [ "$(_path_id "./$base")" = "$fid" ] || exit 1
-    printf '%s|%s|%s\n' "$did" "$fid" "$pre_rec"
-  )
-  rc=$?
-  rm -f "$tmp"
-  if [ "$rc" -ne 0 ]; then
-    rm -f "$pre_bk" "$owned_bk"
-    if [ "$rc" -eq 2 ]; then
-      echo "icon-theme: refusing managed symlink: $file" >&2
-      return 7
-    fi
-    echo "icon-theme: failed updating $file" >&2
-    return 1
-  fi
-  if [ -n "${_APPLY_BK_DIR:-}" ]; then
-    IFS='|' read -r did fid pre_rec <<<"$ids"
-    _APPLY_IDX=$((_APPLY_IDX + 1))
-    _APPLY_OWNED_FILES+=("$file")
-    _APPLY_PRE_BKS+=("$pre_rec")
-    _APPLY_OWNED_COPIES+=("$owned_bk")
-    _APPLY_FILE_IDS+=("$fid")
-    _APPLY_DIR_IDS+=("$did")
-  fi
-}
-
 write_plain() {
   local file=$1 text=$2 tmp
   if [ -L "$file" ]; then
@@ -447,53 +282,6 @@ write_qtct() {
     fi
   fi
   commit_tmp "$tmp" "$file"
-}
-
-_rollback_apply() {
-  local i target pre_bk owned_bk file_id dir_id dir failed=0 rec_entries=() rc
-  for ((i = ${#_APPLY_OWNED_FILES[@]} - 1; i >= 0; i--)); do
-    target=${_APPLY_OWNED_FILES[$i]}
-    pre_bk=${_APPLY_PRE_BKS[$i]}
-    owned_bk=${_APPLY_OWNED_COPIES[$i]}
-    file_id=${_APPLY_FILE_IDS[$i]}
-    dir_id=${_APPLY_DIR_IDS[$i]}
-    _bound_rollback "$(dirname -- "$target")" "$dir_id" "$(basename -- "$target")" \
-      "$file_id" "$owned_bk" "$pre_bk"
-    rc=$?
-    case $rc in
-      0|4) ;;
-      2) echo "icon-theme: preserving concurrent change to $target" >&2 ;;
-      3) [ -n "$pre_bk" ] && echo "icon-theme: preserving concurrent removal of $target" >&2 ;;
-      *)
-        failed=1
-        rec_entries+=("$target"$'\t'"${pre_bk:-<remove>}")
-        echo "icon-theme: rollback failed restoring $target" >&2
-        ;;
-    esac
-  done
-
-  for ((i = ${#_APPLY_CREATED_DIRS[@]} - 1; i >= 0; i--)); do
-    dir=${_APPLY_CREATED_DIRS[$i]}
-    dir_id=${_APPLY_CREATED_DIR_IDS[$i]}
-    _bound_rmdir "$(dirname -- "$dir")" "$dir_id" "$(basename -- "$dir")"
-    rc=$?
-    case $rc in
-      0|3) ;;
-      2) echo "icon-theme: preserving concurrent change to $dir" >&2 ;;
-      *)
-        failed=1
-        rec_entries+=("$dir"$'\t'"<rmdir>")
-        echo "icon-theme: rollback failed removing $dir" >&2
-        ;;
-    esac
-  done
-
-  if [ "$failed" -ne 0 ]; then
-    printf '%s\n' "${rec_entries[@]}" > "$_APPLY_BK_DIR/recovery.tsv" 2>/dev/null || true
-    echo "icon-theme: rollback incomplete; recovery data retained at $_APPLY_BK_DIR" >&2
-    return 1
-  fi
-  rm -rf -- "$_APPLY_BK_DIR"
 }
 
 apply_gsettings() {

@@ -107,7 +107,7 @@ Pull requests must target `experimental`; `main` receives verified release promo
 - [Configuration Reference](docs/CONFIGURATION.md) — complete `omadock.json` defaults, Liquid Glass keys, labels, indicators, and behavior flags.
 - [Controls, Keybindings & IPC](docs/CONTROLS-AND-IPC.md) — full gesture table, Hyprland Lua bindings, and IPC API.
 - [Architecture, Translations & Verification](docs/CONTRIBUTING-AND-I18N.md) — module map, `i18n/` workflow, unit/static/live verification gates.
-- [Changelog](docs/CHANGELOG.md) — release history (`v4.0.1` through `v4.16.6`).
+- [Changelog](docs/CHANGELOG.md) — release history (`v4.0.1` through `v4.16.7`).
 - [Supporters & Contributors](SPONSORS.md) — contributors and sponsors.
 
 ## License
