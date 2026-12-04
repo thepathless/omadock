@@ -106,71 +106,193 @@ list_themes() {
   done < <(theme_dirs)
 }
 
+# Reject managed symlinks, non-regular targets, and unwritable paths/parents before
+# mutating gsettings or any config file so a partial apply never lands.
+preflight_target() {
+  local file=$1 dir
+  dir=$(dirname "$file")
+  if [ -L "$file" ]; then
+    echo "icon-theme: refusing managed symlink: $file" >&2
+    return 7
+  fi
+  if [ -e "$file" ] && [ ! -f "$file" ]; then
+    echo "icon-theme: target is not a regular file: $file" >&2
+    return 1
+  fi
+  if [ -e "$file" ] && { [ ! -w "$file" ] || [ ! -w "$dir" ]; }; then
+    echo "icon-theme: cannot write to $file" >&2
+    return 1
+  fi
+  while [ ! -e "$dir" ] && [ "$dir" != "/" ] && [ "$dir" != "$HOME" ]; do
+    dir=$(dirname "$dir")
+  done
+  if [ -d "$dir" ] && [ ! -w "$dir" ]; then
+    echo "icon-theme: directory is not writable: $dir" >&2
+    return 1
+  fi
+  return 0
+}
+
+preflight_apply_targets() {
+  local staged="$HOME/.local/state/omarchy/current/theme/icons.theme"
+  local d opt
+  for d in "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0" "$HOME/.icons/default" "$HOME/.config/qt5ct" "$HOME/.config/qt6ct"; do
+    if [ -L "$d" ]; then
+      echo "icon-theme: refusing managed symlink: $d" >&2
+      return 7
+    fi
+  done
+  preflight_target "$HOME/.config/gtk-3.0/settings.ini" || return $?
+  preflight_target "$HOME/.config/gtk-4.0/settings.ini" || return $?
+  preflight_target "$HOME/.icons/default/index.theme" || return $?
+  if [ -d "$(dirname "$staged")" ] || [ -L "$staged" ]; then
+    preflight_target "$staged" || return $?
+  fi
+  for opt in "$HOME/.config/kdeglobals" "$HOME/.config/qt5ct/qt5ct.conf" "$HOME/.config/qt6ct/qt6ct.conf"; do
+    if [ -e "$opt" ] || [ -L "$opt" ]; then
+      preflight_target "$opt" || return $?
+    fi
+  done
+}
+
+commit_tmp() {
+  local tmp=$1 file=$2
+  if [ -L "$file" ]; then
+    rm -f "$tmp"
+    echo "icon-theme: refusing managed symlink: $file" >&2
+    return 7
+  fi
+  if ! mv "$tmp" "$file"; then
+    rm -f "$tmp"
+    echo "icon-theme: failed updating $file" >&2
+    return 1
+  fi
+}
+
+write_plain() {
+  local file=$1 text=$2 tmp
+  if [ -L "$file" ]; then
+    echo "icon-theme: refusing managed symlink: $file" >&2
+    return 7
+  fi
+  tmp=$(mktemp "${file}.XXXXXX") || { echo "icon-theme: failed writing $file" >&2; return 1; }
+  if ! printf '%s\n' "$text" > "$tmp"; then
+    rm -f "$tmp"
+    echo "icon-theme: failed writing $file" >&2
+    return 1
+  fi
+  commit_tmp "$tmp" "$file"
+}
+
 # Replace or add gtk-icon-theme-name in a GTK settings file, keeping every
 # other key. A file without a [Settings] section gets one.
 write_gtk_settings() {
   local file=$1 theme=$2 tmp
-  mkdir -p "$(dirname "$file")" || return 1
-  if [ ! -f "$file" ]; then
-    printf '[Settings]\ngtk-icon-theme-name=%s\n' "$theme" > "$file"
-    return 0
+  if ! mkdir -p "$(dirname "$file")"; then
+    echo "icon-theme: failed creating $(dirname "$file")" >&2
+    return 1
   fi
-  tmp=$(mktemp "${file}.XXXXXX") || return 1
+  if [ -L "$file" ]; then
+    echo "icon-theme: refusing managed symlink: $file" >&2
+    return 7
+  fi
+  if [ ! -f "$file" ]; then
+    write_plain "$file" $'[Settings]\ngtk-icon-theme-name='"$theme"
+    return $?
+  fi
+  tmp=$(mktemp "${file}.XXXXXX") || { echo "icon-theme: failed updating $file" >&2; return 1; }
   if grep -q '^\[Settings\]' "$file"; then
-    awk -v t="$theme" '
+    if ! awk -v t="$theme" '
       /^\[Settings\]/ { print; if (!done) { print "gtk-icon-theme-name=" t; done = 1 } ; next }
       /^gtk-icon-theme-name=/ { if (!done) { print "gtk-icon-theme-name=" t; done = 1 } ; next }
       { print }
       END { if (!done) print "gtk-icon-theme-name=" t }
-    ' "$file" > "$tmp"
+    ' "$file" > "$tmp"; then
+      rm -f "$tmp"
+      echo "icon-theme: failed updating $file" >&2
+      return 1
+    fi
   else
-    { printf '[Settings]\ngtk-icon-theme-name=%s\n' "$theme"; cat "$file"; } > "$tmp"
+    if ! { printf '[Settings]\ngtk-icon-theme-name=%s\n' "$theme"; cat "$file"; } > "$tmp"; then
+      rm -f "$tmp"
+      echo "icon-theme: failed updating $file" >&2
+      return 1
+    fi
   fi
-  mv "$tmp" "$file"
+  commit_tmp "$tmp" "$file"
 }
 
 # [Icons] Theme= in kdeglobals, when KDE applications are configured here.
 write_kde() {
   local file=$HOME/.config/kdeglobals theme=$1 tmp
+  if [ -L "$file" ]; then
+    echo "icon-theme: refusing managed symlink: $file" >&2
+    return 7
+  fi
   [ -f "$file" ] || return 0
-  tmp=$(mktemp "${file}.XXXXXX") || return 1
+  tmp=$(mktemp "${file}.XXXXXX") || { echo "icon-theme: failed updating $file" >&2; return 1; }
   # Only [Icons] owns this key: a Theme= line in another section is somebody
   # else's setting and must survive (the header promises every other key is
   # preserved), so the rules track the section they are in.
-  awk -v t="$theme" '
+  if ! awk -v t="$theme" '
     /^\[/ { section = $0 }
     $0 == "[Icons]" { print; if (!done) { print "Theme=" t; done = 1 } ; next }
     section == "[Icons]" && /^Theme=/ { if (!done) { print "Theme=" t; done = 1 } ; next }
     { print }
     END { if (!done) print "[Icons]\nTheme=" t }
-  ' "$file" > "$tmp" && mv "$tmp" "$file"
+  ' "$file" > "$tmp"; then
+    rm -f "$tmp"
+    echo "icon-theme: failed updating $file" >&2
+    return 1
+  fi
+  commit_tmp "$tmp" "$file"
 }
 
 # icon_theme= in a qt5ct/qt6ct config, when one is in use.
 write_qtct() {
   local file=$1 theme=$2 tmp
-  [ -f "$file" ] || return 0
-  tmp=$(mktemp "${file}.XXXXXX") || return 1
-  if grep -q '^icon_theme=' "$file"; then
-    sed "s|^icon_theme=.*|icon_theme=$theme|" "$file" > "$tmp" && mv "$tmp" "$file"
-  else
-    { cat "$file"; printf 'icon_theme=%s\n' "$theme"; } > "$tmp" && mv "$tmp" "$file"
+  if [ -L "$file" ]; then
+    echo "icon-theme: refusing managed symlink: $file" >&2
+    return 7
   fi
+  [ -f "$file" ] || return 0
+  tmp=$(mktemp "${file}.XXXXXX") || { echo "icon-theme: failed updating $file" >&2; return 1; }
+  if grep -q '^icon_theme=' "$file"; then
+    if ! sed "s|^icon_theme=.*|icon_theme=$theme|" "$file" > "$tmp"; then
+      rm -f "$tmp"
+      echo "icon-theme: failed updating $file" >&2
+      return 1
+    fi
+  else
+    if ! { cat "$file"; printf 'icon_theme=%s\n' "$theme"; } > "$tmp"; then
+      rm -f "$tmp"
+      echo "icon-theme: failed updating $file" >&2
+      return 1
+    fi
+  fi
+  commit_tmp "$tmp" "$file"
 }
 
 apply_theme() {
   local theme=$1 staged="$HOME/.local/state/omarchy/current/theme/icons.theme"
 
+  preflight_apply_targets || return $?
   if command -v gsettings >/dev/null 2>&1; then
     gsettings set org.gnome.desktop.interface icon-theme "$theme" >/dev/null 2>&1 || true
   fi
-  write_gtk_settings "$HOME/.config/gtk-3.0/settings.ini" "$theme"
-  write_gtk_settings "$HOME/.config/gtk-4.0/settings.ini" "$theme"
-  mkdir -p "$HOME/.icons/default" && printf '[Icon Theme]\nInherits=%s\n' "$theme" > "$HOME/.icons/default/index.theme"
-  [ -d "$(dirname "$staged")" ] && printf '%s\n' "$theme" > "$staged"
-  write_kde "$theme"
-  write_qtct "$HOME/.config/qt5ct/qt5ct.conf" "$theme"
-  write_qtct "$HOME/.config/qt6ct/qt6ct.conf" "$theme"
+  write_gtk_settings "$HOME/.config/gtk-3.0/settings.ini" "$theme" || return $?
+  write_gtk_settings "$HOME/.config/gtk-4.0/settings.ini" "$theme" || return $?
+  if ! mkdir -p "$HOME/.icons/default"; then
+    echo "icon-theme: failed creating $HOME/.icons/default" >&2
+    return 1
+  fi
+  write_plain "$HOME/.icons/default/index.theme" $'[Icon Theme]\nInherits='"$theme" || return $?
+  if [ -d "$(dirname "$staged")" ]; then
+    write_plain "$staged" "$theme" || return $?
+  fi
+  write_kde "$theme" || return $?
+  write_qtct "$HOME/.config/qt5ct/qt5ct.conf" "$theme" || return $?
+  write_qtct "$HOME/.config/qt6ct/qt6ct.conf" "$theme" || return $?
   printf '%s\n' "$theme"
 }
 

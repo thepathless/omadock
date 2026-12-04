@@ -2,6 +2,13 @@
 
 All notable changes to `omadock` are documented here and published under [GitHub Releases](https://github.com/thepathless/omadock/releases).
 
+### v4.16.2 — 2026-12-04
+
+Preserve managed config symlinks and fail loudly on write errors in `scripts/icon-theme.sh`.
+
+- **Pre-flight managed symlink guard** — `scripts/icon-theme.sh` (`preflight_target`, `preflight_apply_targets`) rejects symlinked GTK, KDE, Qt, default icon index, and Omarchy staged config files/directories before invoking `gsettings` or modifying any sibling file, keeping managed symlinks intact.
+- **Explicit write error propagation & temp cleanup** — routes all config writes through atomic temp files with cleanup (`commit_tmp`, `write_plain`) and `|| return` checks on every step of `apply_theme`, returning non-zero with diagnostics on stderr and zero stdout success output on failure (`tests/unit/test_icon_theme_script.py`).
+
 ### v4.16.1 — 2026-12-03
 
 Omarchy 4.5 / 4.6+ (Qt 6.12) compatibility hardening and live notification/DND state-file synchronization.
