@@ -259,6 +259,73 @@ class ApplyTheme(unittest.TestCase):
         finally:
             bad_mv.unlink()
 
+    def test_non_directory_ancestors_are_refused_before_any_change(self):
+        for rel_file in (".config/gtk-4.0", ".icons/default", ".icons", ".config"):
+            with self.subTest(rel_file=rel_file):
+                home = Path(tempfile.mkdtemp())
+                write_theme(home, "Papirus")
+                blocker = home / rel_file
+                blocker.parent.mkdir(parents=True, exist_ok=True)
+                blocker.write_text("not-a-directory\n")
+                done = run(["apply", "Papirus"], home, self.path)
+                self.assertNotEqual(done.returncode, 0)
+                self.assertIn("not a directory", done.stderr)
+                self.assertEqual(done.stdout.strip(), "")
+                self.assertFalse(self.log.exists(), "gsettings must not run with a non-directory ancestor")
+                if rel_file != ".config":
+                    self.assertFalse((home / ".config/gtk-3.0/settings.ini").exists())
+                self.assertEqual(blocker.read_text(), "not-a-directory\n")
+                shutil.rmtree(home, ignore_errors=True)
+
+    def test_mid_apply_failure_rolls_back_all_modified_and_created_files(self):
+        write_theme(self.home, "Papirus")
+        gtk3 = self.home / ".config/gtk-3.0/settings.ini"
+        gtk3.parent.mkdir(parents=True)
+        gtk3.write_text("[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        # Fail on the second `mv` invocation (after gtk-3.0 has already been updated).
+        real_mv = shutil.which("mv")
+        count_file = self.bin / "mv-count"
+        bad_mv2 = self.bin / "mv"
+        bad_mv2.write_text(
+            "#!/usr/bin/env bash\n"
+            f"n=$(cat '{count_file}' 2>/dev/null || echo 0)\n"
+            "n=$((n + 1))\n"
+            f"printf '%s\\n' \"$n\" > '{count_file}'\n"
+            "if [ \"$n\" -ge 2 ]; then exit 1; fi\n"
+            f"exec '{real_mv}' \"$@\"\n"
+        )
+        bad_mv2.chmod(0o755)
+        try:
+            done = self.apply("Papirus")
+            self.assertNotEqual(done.returncode, 0)
+            self.assertEqual(done.stdout.strip(), "")
+            self.assertFalse(self.log.exists(), "gsettings must not run if file writes failed")
+            self.assertEqual(gtk3.read_text(), "[Settings]\ngtk-icon-theme-name=Adwaita\n")
+            self.assertFalse((self.home / ".config/gtk-4.0").exists())
+            self.assertFalse((self.home / ".icons").exists())
+        finally:
+            bad_mv2.unlink()
+
+    def test_gsettings_failure_rolls_back_config_files_and_surfaces_error(self):
+        write_theme(self.home, "Papirus")
+        gtk3 = self.home / ".config/gtk-3.0/settings.ini"
+        gtk3.parent.mkdir(parents=True)
+        gtk3.write_text("[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        kde = self.home / ".config/kdeglobals"
+        kde.write_text("[Icons]\nTheme=Adwaita\n")
+        stub = self.bin / "gsettings"
+        stub.write_text("#!/usr/bin/env bash\necho 'dconf read-only' >&2\nexit 1\n")
+        stub.chmod(0o755)
+        done = self.apply("Papirus")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("gsettings failed", done.stderr)
+        self.assertIn("dconf read-only", done.stderr)
+        self.assertEqual(done.stdout.strip(), "")
+        self.assertEqual(gtk3.read_text(), "[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        self.assertEqual(kde.read_text(), "[Icons]\nTheme=Adwaita\n")
+        self.assertFalse((self.home / ".config/gtk-4.0").exists())
+        self.assertFalse((self.home / ".icons").exists())
+
 
 class InstallTheme(unittest.TestCase):
     def setUp(self):
