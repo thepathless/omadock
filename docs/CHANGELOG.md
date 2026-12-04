@@ -2,6 +2,15 @@
 
 All notable changes to `omadock` are documented here and published under [GitHub Releases](https://github.com/thepathless/omadock/releases).
 
+### v4.16.6 — 2026-12-04
+
+Bind `scripts/icon-theme.sh`'s rollback to the directory object it verified and join Omarchy's own theme-switch lock, plus a live gate for web-app notification routing.
+
+- **Rollback bound to the object, not the path** (`scripts/icon-theme.sh`) — `_bound_rollback` and `_bound_rmdir` `cd` into the target's directory in a subshell, re-verify `stat -L -c '%d:%i' .` from inside it, and only then do the identity check and the `mv` / `rm` / `rmdir` relative to `.`. The working directory is a kernel reference to the directory that was verified, so a rollback can no longer land in a directory that replaced the path in between — which is exactly what `omarchy-theme-set` does, every switch: it deletes `current/theme` and moves the next one in. Reported by `@HANCORE-linux` on marketplace review `#16664`.
+- **The installed file's identity is the staged inode** (`commit_tmp`) — the content is staged and renamed inside that same directory object, and the identity recorded for rollback is the staged file's inode read *before* the rename (a rename preserves it). A rename that does not preserve it is a failure, never an owned write, so a concurrent writer landing between the commit and its identity record is not mistaken for ours and is left alone.
+- **Joined Omarchy's theme-switch lock** — `acquire_theme_set_lock` takes `$XDG_RUNTIME_DIR/omarchy-theme-set.lock` on fd 7 (the icon root keeps fd 9) for the window in which the apply writes, so `omarchy-theme-set`'s `rm -rf` + `mv` cannot interleave with it. An occupied lock waits (`OMADOCK_THEME_LOCK_WAIT`, 30s default) and then warns and carries on: the directory binding, not the lock, is the guarantee, and an unopenable lock path is skipped rather than failing the apply (`tests/unit/test_icon_theme_script.py`, 41/41).
+- **Live gate for web-app notification routing** (`tests/live/web-notif.sh`) — a hidden probe dock's own watcher delivers a `live.json` popup whose origin lives only in `source` / `groupKey`; the row is counted and bounced on the web app's tile and never on the host browser beside it, while a popup from the browser itself still badges the browser. Run against v4.16.5's `DockModel.js`, the browser is credited twice and the web app never.
+
 ### v4.16.5 — 2026-12-04
 
 Check destination file and active theme directory identities during `scripts/icon-theme.sh` rollback, enforce atomic-only rollback restoration, and route Omarchy 4.5+ browser web-app notifications to matching web apps.

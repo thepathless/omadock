@@ -79,6 +79,7 @@ SHELL_CEILINGS = {
     "tests/live/config-fuzz.sh": 84,
     "tests/live/presets-support.sh": 28,
     "tests/live/common.sh": 24,
+    "tests/live/web-notif.sh": 309,
 }
 
 # Rule 3: objects that belong in the composition root or in a visual
