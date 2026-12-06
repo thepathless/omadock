@@ -2,6 +2,14 @@
 
 All notable changes to `omadock` are documented here and published under [GitHub Releases](https://github.com/thepathless/omadock/releases).
 
+### v4.16.8 — 2026-12-06
+
+Harden `scripts/icon-theme-atomic.sh` against open write descriptors, retain recovery backups on any restore failure, and enforce exact destination renames (marketplace review `#16664` follow-up by `@HANCORE-linux`).
+
+- **Open-descriptor & post-comparison guard** (`scripts/icon-theme-atomic.sh`) — `commit_tmp` records nanosecond modification timestamps (`_file_stamp`) alongside file inodes, and `_is_owned_taken` checks `_has_write_fd` across `/proc/[0-9]*/fd` (`O_WRONLY`/`O_RDWR`) plus mtime/byte equality before staging, moving, or unlinking `$taken`. If another writer holds or modifies the captured file, `_bound_rollback` returns it untouched or retains it at `$slot/live` without unlinking the newer write.
+- **Retain original backups whenever restore fails** (`_bound_rollback`, `_rollback_apply`) — failing to stage or install `$pre` and returning `$taken` via `_give_back` now exits `1` (instead of `2`), keeping `failed=1`, recording `recovery.tsv`, and preserving `$_APPLY_BK_DIR` intact on disk.
+- **Exact destination renames** (`_give_back`, `_bound_rollback`) — added `-T` (`--no-target-directory`) to `mv -n -T` so a concurrently recreated directory at `./$base` never swallows `$taken` or `$stage` as a child, keeping `$slot/live` at its reported recovery path (`tests/unit/test_icon_theme_script.py`, 47/47 passing).
+
 ### v4.16.7 — 2026-12-04
 
 Bind `scripts/icon-theme.sh`'s rollback to the file revision it verified, so a settings writer that lands mid-revert keeps its bytes (marketplace review `#16664` follow-up by `@HANCORE-linux`).
