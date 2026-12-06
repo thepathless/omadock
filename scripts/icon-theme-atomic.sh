@@ -18,6 +18,7 @@ _APPLY_OWNED_FILES=()
 _APPLY_PRE_BKS=()
 _APPLY_OWNED_COPIES=()
 _APPLY_FILE_IDS=()
+_APPLY_FILE_STAMPS=()
 _APPLY_DIR_IDS=()
 _APPLY_CREATED_DIRS=()
 _APPLY_CREATED_DIR_IDS=()
@@ -27,6 +28,47 @@ _APPLY_CREATED_DIR_IDS=()
 # what separates "the object this apply wrote" from "whatever is there now".
 _path_id() {
   stat -L -c '%d:%i' -- "$1" 2>/dev/null
+}
+
+# Modification timestamp with nanosecond precision (`mv` preserves mtime; writes update it).
+_file_stamp() {
+  stat -L -c '%.Y' -- "$1" 2>/dev/null
+}
+
+# True when another process holds an open writable descriptor (O_WRONLY/O_RDWR)
+# on $1. Renaming a file via _take leaves open descriptors attached to $slot/live.
+_has_write_fd() {
+  local target=$1 self=${BASHPID:-$$} fd pid fdnum line flags
+  for fd in /proc/[0-9]*/fd/*; do
+    [ "$fd" -ef "$target" ] || continue
+    pid=${fd#/proc/}
+    pid=${pid%%/*}
+    [ "$pid" = "$self" ] && continue
+    fdnum=${fd##*/}
+    while IFS= read -r line; do
+      case $line in
+        flags:*)
+          flags=${line#flags:}
+          flags=${flags//[[:space:]]/}
+          case $flags in
+            ''|*[!0-7]*) ;;
+            *) (( (8#$flags & 3) != 0 )) && return 0 ;;
+          esac
+          break
+          ;;
+      esac
+    done < "/proc/$pid/fdinfo/$fdnum" 2>/dev/null || true
+  done
+  return 1
+}
+
+_is_owned_taken() {
+  local taken=$1 file_id=$2 fstamp=$3 owned=$4
+  [ -n "$file_id" ] && [ -n "$fstamp" ] || return 1
+  [ "$(_path_id "$taken" || true)" = "$file_id" ] || return 1
+  [ "$(_file_stamp "$taken" || true)" = "$fstamp" ] || return 1
+  { [ -z "$owned" ] || _files_equal "$taken" "$owned"; } || return 1
+  ! _has_write_fd "$taken"
 }
 
 _files_equal() {
@@ -86,7 +128,8 @@ _give_back() {
   local taken=$1 base=$2 id
   if [ -e "./$base" ] || [ -L "./$base" ]; then return 1; fi
   id=$(_path_id "$taken")
-  mv -n -- "$taken" "./$base" 2>/dev/null || return 1
+  # -T refuses moving $taken inside a concurrently created directory at ./$base.
+  mv -n -T -- "$taken" "./$base" 2>/dev/null || return 1
   [ -n "$id" ] && [ "$(_path_id "./$base")" = "$id" ]
 }
 
@@ -97,11 +140,11 @@ _give_back() {
 # then read from outside to notice a swap that happened before the cd), and the
 # file is taken out before it is judged, so the revision reverted is the one
 # that was live.
-#   1 dir  2 dir identity  3 basename  4 file identity  5 what we wrote
-#   6 the pre-apply copy ("" removes it)
+#   1 dir  2 dir identity  3 basename  4 file identity  5 file mtime
+#   6 what we wrote  7 the pre-apply copy ("" removes it)
 # rc: 0 restored, 4 removed, 2 preserved, 3 gone, 1 failed (recovery recorded).
 _bound_rollback() {
-  local dir=$1 want=$2 base=$3 file_id=$4 owned=$5 pre=$6
+  local dir=$1 want=$2 base=$3 file_id=$4 fstamp=$5 owned=$6 pre=$7
   (
     local slot taken id stage stage_id
     cd -- "$dir" 2>/dev/null || exit 1
@@ -128,37 +171,50 @@ _bound_rollback() {
       exit 1
     fi
     taken="$slot/live"
-    id=$(_path_id "$taken")
-    if [ -n "$file_id" ] && [ "$id" = "$file_id" ] &&
-       { [ -z "$owned" ] || _files_equal "$taken" "$owned"; }; then
-      # Ours: the revision taken is the one this apply wrote.
+    if _is_owned_taken "$taken" "$file_id" "$fstamp" "$owned"; then
+      # Ours: the revision taken is the one this apply wrote, with no open writer.
       if [ -z "$pre" ]; then
         rm -f -- "$taken" && rmdir -- "$slot" 2>/dev/null
         exit 4
-      fi
-      stage="$slot/restore"
-      stage_id=""
-      if cp -p -- "$pre" "$stage" 2>/dev/null; then
-        stage_id=$(_path_id "$stage")
-        if mv -n -- "$stage" "./$base" 2>/dev/null && [ "$(_path_id "./$base")" = "$stage_id" ]; then
-          rm -f -- "$taken"
-          rmdir -- "$slot" 2>/dev/null
-          exit 0
+      else
+        stage="$slot/restore"
+        stage_id=""
+        if cp -p -- "$pre" "$stage" 2>/dev/null; then
+          stage_id=$(_path_id "$stage")
+          if _is_owned_taken "$taken" "$file_id" "$fstamp" "$owned"; then
+            # -T keeps $stage from landing inside a concurrently recreated dir.
+            if mv -n -T -- "$stage" "./$base" 2>/dev/null && [ "$(_path_id "./$base")" = "$stage_id" ]; then
+              if _is_owned_taken "$taken" "$file_id" "$fstamp" "$owned"; then
+                rm -f -- "$taken"
+                rmdir -- "$slot" 2>/dev/null
+                exit 0
+              fi
+              echo "icon-theme: concurrent open write on $dir/$base; newer revision is kept at $taken" >&2
+              exit 1
+            fi
+          else
+            # A writer modified or opened $taken during cp; preserve it.
+            rm -f -- "$stage" 2>/dev/null
+            if _give_back "$taken" "$base"; then
+              rmdir -- "$slot" 2>/dev/null
+              exit 2
+            fi
+            echo "icon-theme: a newer write holds $dir/$base; the revision this apply displaced is kept at $taken" >&2
+            exit 1
+          fi
         fi
+        # Restore failed ($pre backup must be retained): return $taken if path is
+        # still free so it is not left missing, but always exit 1 (never 2).
+        rm -f -- "$stage" 2>/dev/null
+        if _give_back "$taken" "$base"; then
+          rmdir -- "$slot" 2>/dev/null
+          exit 1
+        fi
+        echo "icon-theme: a newer write holds $dir/$base; the revision this apply displaced is kept at $taken" >&2
+        exit 1
       fi
-      # The restore could not be installed: a writer recreated the path, or the
-      # copy failed. Its bytes stay where they are; the backup directory holds
-      # what the pre-apply file was, for recovery.
-      rm -f -- "$stage" 2>/dev/null
-      if _give_back "$taken" "$base"; then
-        rmdir -- "$slot" 2>/dev/null
-        exit 2
-      fi
-      echo "icon-theme: a newer write holds $dir/$base; the revision this apply displaced is kept at $taken" >&2
-      exit 1
     fi
-    # Not ours: a revision a writer put there after this apply. Hand it back
-    # untouched.
+    # Not ours, or an open write descriptor holds it: hand it back untouched.
     if _give_back "$taken" "$base"; then
       rmdir -- "$slot" 2>/dev/null
       exit 2
@@ -238,7 +294,7 @@ _ensure_dir() {
 # identity is the new file's inode read before the rename (rename preserves it),
 # so rollback can tell our write from anyone else's.
 commit_tmp() {
-  local tmp=$1 file=$2 pre_bk="" owned_bk="" dir base ids rc did fid pre_rec
+  local tmp=$1 file=$2 pre_bk="" owned_bk="" dir base ids rc did fid pre_rec fstamp
   if [ -L "$file" ]; then
     rm -f "$tmp"
     echo "icon-theme: refusing managed symlink: $file" >&2
@@ -274,11 +330,12 @@ commit_tmp() {
     stage=$(mktemp "./.omadock-commit.XXXXXX") || exit 1
     cp -p -- "$tmp" "$stage" || { rm -f -- "$stage"; exit 1; }
     fid=$(_path_id "$stage") || { rm -f -- "$stage"; exit 1; }
+    fstamp=$(_file_stamp "$stage") || { rm -f -- "$stage"; exit 1; }
     mv -- "$stage" "./$base" || { rm -f -- "$stage"; exit 1; }
     # A rename keeps the inode; anything else is not the atomic write this
     # promises, so it is a failure and never recorded as an owned file.
     [ "$(_path_id "./$base")" = "$fid" ] || exit 1
-    printf '%s|%s|%s\n' "$did" "$fid" "$pre_rec"
+    printf '%s|%s|%s|%s\n' "$did" "$fid" "$pre_rec" "$fstamp"
   )
   rc=$?
   rm -f "$tmp"
@@ -292,26 +349,28 @@ commit_tmp() {
     return 1
   fi
   if [ -n "${_APPLY_BK_DIR:-}" ]; then
-    IFS='|' read -r did fid pre_rec <<<"$ids"
+    IFS='|' read -r did fid pre_rec fstamp <<<"$ids"
     _APPLY_IDX=$((_APPLY_IDX + 1))
     _APPLY_OWNED_FILES+=("$file")
     _APPLY_PRE_BKS+=("$pre_rec")
     _APPLY_OWNED_COPIES+=("$owned_bk")
     _APPLY_FILE_IDS+=("$fid")
+    _APPLY_FILE_STAMPS+=("$fstamp")
     _APPLY_DIR_IDS+=("$did")
   fi
 }
 
 _rollback_apply() {
-  local i target pre_bk owned_bk file_id dir_id dir failed=0 rec_entries=() rc
+  local i target pre_bk owned_bk file_id file_stamp dir_id dir failed=0 rec_entries=() rc
   for ((i = ${#_APPLY_OWNED_FILES[@]} - 1; i >= 0; i--)); do
     target=${_APPLY_OWNED_FILES[$i]}
     pre_bk=${_APPLY_PRE_BKS[$i]}
     owned_bk=${_APPLY_OWNED_COPIES[$i]}
     file_id=${_APPLY_FILE_IDS[$i]}
+    file_stamp=${_APPLY_FILE_STAMPS[$i]}
     dir_id=${_APPLY_DIR_IDS[$i]}
     _bound_rollback "$(dirname -- "$target")" "$dir_id" "$(basename -- "$target")" \
-      "$file_id" "$owned_bk" "$pre_bk"
+      "$file_id" "$file_stamp" "$owned_bk" "$pre_bk"
     rc=$?
     case $rc in
       0|4) ;;

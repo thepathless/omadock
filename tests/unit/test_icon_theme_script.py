@@ -756,6 +756,158 @@ class ApplyTheme(unittest.TestCase):
             stub_rm.unlink()
             stub_mv.unlink()
 
+    def test_open_write_descriptor_prevents_unlink_and_preserves_newer_write(self):
+        write_theme(self.home, "Papirus")
+        gtk3 = self.home / ".config/gtk-3.0/settings.ini"
+        gtk3.parent.mkdir(parents=True)
+        gtk3.write_text("[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        current = self.home / ".local/state/omarchy/current"
+        theme_dir = current / "theme"
+        theme_dir.mkdir(parents=True)
+        staged = theme_dir / "icons.theme"
+        staged.write_text("Yaru-yellow\n")
+        # 1. A writer modifies $taken right after comparison: the revert must
+        # detect the newer content before moving/unlinking and hand it back.
+        real_cmp = shutil.which("cmp")
+        stub_cmp = self.bin / "cmp"
+        marker = self.bin / "cmp-postwrite"
+        tmpdir = Path(tempfile.mkdtemp())
+        stub_cmp.write_text(
+            "#!/usr/bin/env bash\n"
+            f"'{real_cmp}' \"$@\"\n"
+            "rc=$?\n"
+            f"if [ \"$rc\" -eq 0 ] && [ ! -f '{marker}' ] && case \"$*\" in *omadock-take*) true ;; *) false ;; esac; then\n"
+            f"  touch '{marker}'\n"
+            "  for a in \"$@\"; do case \"$a\" in *omadock-take*) printf 'Adwaita-fd\\n' > \"$a\" ;; esac; done\n"
+            "fi\n"
+            "exit $rc\n"
+        )
+        stub_cmp.chmod(0o755)
+        stub = self.bin / "gsettings"
+        stub.write_text("#!/usr/bin/env bash\necho 'dconf error' >&2\nexit 1\n")
+        stub.chmod(0o755)
+        try:
+            done = run(["apply", "Papirus"], self.home, self.path, {"TMPDIR": str(tmpdir)})
+            self.assertNotEqual(done.returncode, 0)
+            self.assertEqual(staged.read_text(), "Adwaita-fd\n",
+                             "post-comparison open-FD write must be handed back, not unlinked")
+            self.assertEqual(gtk3.read_text(), "[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        finally:
+            stub_cmp.unlink()
+            shutil.rmtree(tmpdir, ignore_errors=True)
+
+        # 2. A live background process holds an O_RDWR descriptor across rollback
+        # (both pre-existing `staged` and newly-created `gtk-4.0/settings.ini`):
+        # _has_write_fd catches it cleanly and neither overwrites nor unlinks it.
+        home2 = Path(tempfile.mkdtemp())
+        try:
+            write_theme(home2, "Papirus")
+            td2 = home2 / ".local/state/omarchy/current/theme"
+            td2.mkdir(parents=True)
+            st2 = td2 / "icons.theme"
+            st2.write_text("Yaru-yellow\n")
+            gtk4_2 = home2 / ".config/gtk-4.0/settings.ini"
+            pid_file = home2 / "writer.pid"
+            done_flag = home2 / "writer.ready"
+            stub2 = self.bin / "gsettings"
+            stub2.write_text(
+                "#!/usr/bin/env bash\n"
+                f"python3 -c 'import os,time,sys; f1=os.open(sys.argv[1], os.O_RDWR); f2=os.open(sys.argv[2], os.O_RDWR); open(sys.argv[3],\"w\").write(\"1\"); time.sleep(2)' '{st2}' '{gtk4_2}' '{done_flag}' </dev/null >/dev/null 2>&1 &\n"
+                f"echo $! > '{pid_file}'\n"
+                f"while [ ! -f '{done_flag}' ]; do sleep 0.01; done\n"
+                "exit 1\n"
+            )
+            stub2.chmod(0o755)
+            done2 = run(["apply", "Papirus"], home2, self.path)
+            self.assertNotEqual(done2.returncode, 0)
+            self.assertEqual(st2.read_text(), "Papirus\n")
+            self.assertTrue(gtk4_2.exists(), "created file with open write FD must not be unlinked")
+            self.assertIn("preserving concurrent change", done2.stderr)
+        finally:
+            if (home2 / "writer.pid").exists():
+                try:
+                    os.kill(int((home2 / "writer.pid").read_text().strip()), signal.SIGKILL)
+                except Exception:
+                    pass
+            shutil.rmtree(home2, ignore_errors=True)
+
+    def test_failed_restore_retains_original_backup_after_returning_plugin_file(self):
+        write_theme(self.home, "Papirus")
+        gtk3 = self.home / ".config/gtk-3.0/settings.ini"
+        gtk3.parent.mkdir(parents=True)
+        gtk3.write_text("[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        tmpdir = Path(tempfile.mkdtemp())
+        real_cp = shutil.which("cp")
+        stub_cp = self.bin / "cp"
+        # Let commit backup cp succeed, but fail cp -p when staging the restore
+        # in _bound_rollback so _give_back returns gtk3's plugin-edited file.
+        stub_cp.write_text(
+            "#!/usr/bin/env bash\n"
+            "case \"$*\" in\n"
+            "  *omadock-take*/restore) exit 1 ;;\n"
+            "esac\n"
+            f"exec '{real_cp}' \"$@\"\n"
+        )
+        stub_cp.chmod(0o755)
+        stub = self.bin / "gsettings"
+        stub.write_text("#!/usr/bin/env bash\necho 'dconf error' >&2\nexit 1\n")
+        stub.chmod(0o755)
+        try:
+            done = run(["apply", "Papirus"], self.home, self.path, {"TMPDIR": str(tmpdir)})
+            self.assertNotEqual(done.returncode, 0)
+            self.assertEqual(gtk3.read_text(), "[Settings]\ngtk-icon-theme-name=Papirus\n")
+            self.assertIn("rollback failed restoring", done.stderr)
+            self.assertIn("recovery data retained at", done.stderr)
+            retained = list(tmpdir.glob(".omadock-theme-apply.*"))
+            self.assertEqual(len(retained), 1, done.stderr)
+            self.assertTrue(any("gtk-icon-theme-name=Adwaita" in p.read_text()
+                                for p in retained[0].glob("pre_*")),
+                            "original backup must be retained when restore fails even after _give_back")
+        finally:
+            stub_cp.unlink()
+            shutil.rmtree(tmpdir, ignore_errors=True)
+
+    def test_recreated_directory_never_receives_held_file_as_child(self):
+        write_theme(self.home, "Papirus")
+        gtk3 = self.home / ".config/gtk-3.0/settings.ini"
+        gtk3.parent.mkdir(parents=True)
+        gtk3.write_text("[Settings]\ngtk-icon-theme-name=Adwaita\n")
+        current = self.home / ".local/state/omarchy/current"
+        theme_dir = current / "theme"
+        theme_dir.mkdir(parents=True)
+        staged = theme_dir / "icons.theme"
+        staged.write_text("Yaru-yellow\n")
+        marker = self.bin / "dir-recreated"
+        real_mv = shutil.which("mv")
+        stub_mv = self.bin / "mv"
+        stub_mv.write_text(
+            "#!/usr/bin/env bash\n"
+            "case \"$*\" in\n"
+            "  *omadock-take*)\n"
+            f"    if [ ! -f '{marker}' ] && [ \"$(pwd -P)\" = '{theme_dir}' ]; then\n"
+            f"      touch '{marker}'; '{real_mv}' \"$@\" || exit $?;\n"
+            f"      mkdir '{staged}'; exit 0\n"
+            "    fi ;;\n"
+            "esac\n"
+            f"exec '{real_mv}' \"$@\"\n"
+        )
+        stub_mv.chmod(0o755)
+        stub = self.bin / "gsettings"
+        stub.write_text("#!/usr/bin/env bash\necho 'dconf error' >&2\nexit 1\n")
+        stub.chmod(0o755)
+        try:
+            done = self.apply("Papirus")
+            self.assertNotEqual(done.returncode, 0)
+            self.assertTrue(staged.is_dir())
+            self.assertEqual(list(staged.iterdir()), [],
+                             "recreated directory must never receive held/stage files as children")
+            m = re.search(r"kept at (\S+)", done.stderr)
+            self.assertIsNotNone(m, done.stderr)
+            kept_path = (theme_dir / m.group(1)) if not os.path.isabs(m.group(1)) else Path(m.group(1))
+            self.assertTrue(kept_path.is_file(), f"reported recovery path missing: {kept_path}")
+        finally:
+            stub_mv.unlink()
+
 class InstallTheme(unittest.TestCase):
     def setUp(self):
         self.home = Path(tempfile.mkdtemp())
