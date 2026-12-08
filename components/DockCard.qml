@@ -264,6 +264,7 @@ Item {
           root.previewDraggedFolder(drag.urls)
         }
         folderDrop.track(drag)
+        drag.accepted = true // a refused enter never gets exited: externalDragOver would stick
       }
       onPositionChanged: function(drag) { folderDrop.track(drag) }
       onExited: {
