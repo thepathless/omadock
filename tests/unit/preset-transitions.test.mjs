@@ -241,3 +241,12 @@ test("Liquid Glass config keys load clamped, default cleanly, and round-trip", (
   assert.equal(clamped.glassRefraction, 1)
   assert.equal(clamped.glassTint, 0)
 })
+
+test("minimized windows in previews is off by default, on only for true, and round-trips", () => {
+  assert.equal(root().minimizedInPreviews, false)
+  assert.equal(root({ minimizedInPreviews: "yes" }).minimizedInPreviews, false)
+  const set = root({ minimizedInPreviews: true })
+  assert.equal(set.minimizedInPreviews, true)
+  assert.equal(plain(ctx.buildConfig(set, {})).minimizedInPreviews, true)
+  assert.equal(plain(ctx.buildConfig(root(), {})).minimizedInPreviews, false)
+})

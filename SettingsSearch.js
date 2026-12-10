@@ -98,6 +98,7 @@ var SETTINGS_SEARCH = [
   { key: "tooltips", page: "behavior", label: "Tooltips", terms: ["tooltip", "hover", "label"] },
   { key: "tooltipDelay", page: "behavior", label: "Tooltip delay", terms: ["tooltip"] },
   { key: "windowPreviews", page: "behavior", label: "Window previews", terms: ["preview", "thumbnail"] },
+  { key: "minimizedInPreviews", page: "behavior", label: "Minimized windows in previews", terms: ["minimize", "park", "preview", "tooltip", "hidden"] },
   { key: "minimizedTiles", page: "behavior", label: "Minimized window tiles", terms: ["park", "tiles", "preview"] },
   { key: "warnUnsafeRemoval", page: "folders", label: "Warn on unsafe removal", terms: ["drive", "usb", "eject", "removal", "unsafe", "notify"] },
   { key: "labelMode", page: "labels", label: "Labels", terms: ["names", "text", "titles", "beside", "hover", "always", "rename", "custom"] },
@@ -192,7 +193,7 @@ function dependency(key, r) {
   if (key === "floatingDock") return needs(r.floatingWatch.available, "", "Floating workspace integration requires a compatible Omarchy shell.")
   if (["badgeStyle", "badgePosition", "badgeColor"].indexOf(key) >= 0)
     return needs(r.showNotificationBadges, "badges", "Enable Notification badges to change badge styling.")
-  if (key === "tooltipDelay" || key === "windowPreviews") return needs(r.showTooltips, "tooltips", "Enable Tooltips to use previews and their delay.")
+  if (key === "tooltipDelay" || key === "windowPreviews" || key === "minimizedInPreviews") return needs(r.showTooltips, "tooltips", "Enable Tooltips to use previews and their delay.")
   if (key === "perMonitorApps") return needs(r.multiMonitor, "multiMonitor", "Enable Show on all monitors to filter each dock by monitor.")
   if (key.indexOf("label") === 0 && key !== "labelMode") {
     if (r.labelMode === "off") return { key: "labelMode", text: "Enable Labels to use name styling." }

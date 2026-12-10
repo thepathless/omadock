@@ -185,6 +185,13 @@ Column {
     onToggled: root.setOption("advancedTooltips", !root.advancedTooltips)
   }
   SwitchRow {
+    key: "minimizedInPreviews"
+    label: "Minimized windows in previews"
+    hint: "An app's tooltip also shows its minimized windows, after the ones on screen; scroll to one and click the icon to restore it."
+    checked: root ? root.minimizedInPreviews : false
+    onToggled: root.setOption("minimizedInPreviews", !root.minimizedInPreviews)
+  }
+  SwitchRow {
     key: "minimizedTiles"
     label: "Minimized window tiles"
     hint: "Show parked windows as preview tiles in the dock."
