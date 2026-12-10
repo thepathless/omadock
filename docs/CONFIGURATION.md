@@ -14,6 +14,7 @@
   "warnUnsafeRemoval": true,
   "minimizeMode": "active",
   "showMinimizedTiles": true,
+  "minimizedInPreviews": false,
   "opacity": 1.0,
   "shape": "rounded",
   "cornerRadius": -1,
@@ -120,6 +121,7 @@
 | Key | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `minimizeMode` / `showMinimizedTiles` | `string` / `bool` | `"active"` / `true` | Click behavior on focused app (`"active"`, `"all"`, `"off"`) and docked preview tiles for parked windows (`special:minimized`). |
+| `minimizedInPreviews` | `bool` | `false` | An app's (or group's) hover tooltip also lists its parked windows, after the ones on screen; scrolling to one and clicking the icon restores it. Useful with `showMinimizedTiles: false`, where parked windows have no other preview. |
 | `restoreWorkspace` / `restoreSlot` / `keepPointer` | mixed | `"current"` / `false` / `true` | Target workspace on restore, swap-based tiling slot recovery, and cursor-warp suppression. |
 | `showAppsButton` / `appsButtonAction` | `bool` / `string` | `true` / `"menu"` | Omarchy launcher tile visibility and surface: `"menu"`, `"grid"` (Omarchy 4.5+), or `"start"`. |
 | `showTooltips` / `advancedTooltips` / `tooltipDelay` / `wheelStepDelay` | mixed | `true` / `true` / `450` / `150` | Hover tooltip visibility, live screencopy window card stacks, hover dwell, and wheel-cycle throttle. |

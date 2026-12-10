@@ -387,6 +387,8 @@
   "setting.minimizeMode.option.active": "Aktywne okno",
   "setting.minimizeMode.option.all": "Wszystkie okna",
   "setting.minimizeMode.option.off": "Wyłączone",
+  "setting.minimizedInPreviews.hint": "Dymek aplikacji pokazuje też jej zminimalizowane okna, po tych na ekranie; przewiń do okna i kliknij ikonę, aby je przywrócić.",
+  "setting.minimizedInPreviews.label": "Zminimalizowane okna w podglądach",
   "setting.minimizedTiles.hint": "Pokazuj odłożone okna jako kafelki z podglądem w Docku.",
   "setting.minimizedTiles.label": "Kafelki zminimalizowanych okien",
   "setting.monitorSelect.disconnected": "%1 (odłączony)",

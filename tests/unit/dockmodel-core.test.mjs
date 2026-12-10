@@ -208,3 +208,17 @@ test("lookIncludes compares only the preset's keys", () => {
   assert.equal(M.lookIncludes({ grain: true, iconSize: 48 }, { grain: true }), true)
   assert.equal(M.lookIncludes({ grain: false }, { grain: true }), false)
 })
+
+test("previewWindows lists only the windows on screen by default", () => {
+  const shown = [{ address: "0x1" }, { address: "0x2" }]
+  const parked = [{ address: "0x3" }]
+  assert.deepEqual(plain(M.previewWindows(shown, parked, false)), shown)
+})
+
+test("previewWindows lists parked windows after the shown ones when asked", () => {
+  const shown = [{ address: "0x1" }]
+  const parked = [{ address: "0x3" }, { address: "0x4" }]
+  assert.deepEqual(plain(M.previewWindows(shown, parked, true)).map((w) => w.address), ["0x1", "0x3", "0x4"])
+  assert.deepEqual(plain(M.previewWindows([], parked, true)).map((w) => w.address), ["0x3", "0x4"])
+  assert.deepEqual(plain(M.previewWindows(null, undefined, true)), [])
+})

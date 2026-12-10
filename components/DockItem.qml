@@ -23,9 +23,9 @@ Item {
   property bool running: false
   property int windows: 0
   property var windowList: []
-  // Minimized windows live as preview tiles on the dock itself, so hover
-  // surfaces list only what is actually on screen.
-  readonly property var tooltipWindows: root ? root.visibleWindows(windowList || []) : []
+  // Hover surfaces list the windows on screen, then the parked ones when
+  // minimizedInPreviews is on (DockModel.previewWindows).
+  readonly property var tooltipWindows: root ? DockModel.previewWindows(root.visibleWindows(windowList || []), root.parkedWindows(windowList || []), root.minimizedInPreviews) : []
   property bool active: false
   property bool pinned: false
 
@@ -495,8 +495,8 @@ Item {
 
           // If context menu is open for this app, synchronize its selection.
           // The menu's rows index item.windowList (parked windows included),
-          // while this selection was computed over tooltipWindows (visible
-          // only) — translate it by address or the highlight and the click
+          // while this selection was computed over tooltipWindows (its own
+          // order) — translate it by address or the highlight and the click
           // land on the wrong window.
           if (root && root.contextAppId === item.appId) {
             if (typeof appContextMenuColumn !== "undefined" && appContextMenuColumn) {
@@ -573,7 +573,7 @@ Item {
           // Two index spaces meet here: the menu column indexes the full
           // windowList (set by the menu's own wheel or the translated sync
           // above), while item.selectedWindowIdx indexes tooltipWindows
-          // (visible only). Resolve each in its own space, or a click picks
+          // (its own order). Resolve each in its own space, or a click picks
           // a different window than the one highlighted.
           var chosenWin = null
           var menuIdx = -1

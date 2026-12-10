@@ -399,6 +399,8 @@
   "setting.minimizeMode.option.active": "Active window",
   "setting.minimizeMode.option.all": "All windows",
   "setting.minimizeMode.option.off": "Off",
+  "setting.minimizedInPreviews.hint": "An app's tooltip also shows its minimized windows, after the ones on screen; scroll to one and click the icon to restore it.",
+  "setting.minimizedInPreviews.label": "Minimized windows in previews",
   "setting.minimizedTiles.hint": "Show parked windows as preview tiles in the dock.",
   "setting.minimizedTiles.label": "Minimized window tiles",
   "setting.monitorSelect.disconnected": "%1 (disconnected)",
