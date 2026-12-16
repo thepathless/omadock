@@ -80,7 +80,7 @@ test("category declarations and every searchable row remain singular", () => {
   const sources = readdirSync(new URL("components/settings/", root)).filter((f) => f.endsWith(".qml"))
     .map((f) => readFileSync(new URL(`components/settings/${f}`, root), "utf8")).join("\n")
   for (const e of S.SETTINGS_SEARCH) assert.equal(sources.split(`key: "${e.key}"`).length - 1, 1, e.key)
-  assert.equal(S.SETTINGS_SEARCH.length, 100, "the existing searchable options are preserved, plus Liquid Glass and attention bounce controls")
+  assert.equal(S.SETTINGS_SEARCH.length, 101, "the existing searchable options are preserved, plus Liquid Glass and attention bounce controls")
   assert.ok(!readFileSync(new URL("components/settings/ChoiceRow.qml", root), "utf8").includes("focusable: false"))
   assert.ok(panel.includes("p.expanded = true"), "search opens advanced ancestors")
 })

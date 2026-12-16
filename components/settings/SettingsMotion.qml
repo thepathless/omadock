@@ -50,6 +50,18 @@ Column {
     onToggled: root.setOption("launchBounce", !root.launchBounce)
   }
   ChoiceRow {
+    key: "launchBounceFrom"
+    label: "Bounce launches from"
+    hint: "Anywhere also bounces apps opened from the app launcher or another app, not only from the dock. Keybindings that run a command directly are not seen."
+    available: root ? root.launchBounce : true
+    options: [
+      { value: "dock", label: "The dock" },
+      { value: "anywhere", label: "Anywhere" }
+    ]
+    value: root ? root.launchBounceFrom : "dock"
+    onPicked: function(v) { root.setOption("launchBounceFrom", v) }
+  }
+  ChoiceRow {
     key: "urgentBounce"
     label: "Attention bounce"
     hint: "When a window asks for attention. Once is one hop; Until focused keeps bouncing until you switch to the app."

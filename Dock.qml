@@ -879,6 +879,7 @@ Item {
   property string attentionHop: "same"         // same | high
   property int attentionSeconds: 10            // how long "brief" bounces
   property string hiddenBounce: "wait"         // wait | peek (autohidden dock)
+  property string launchBounceFrom: "dock"     // dock | anywhere (DockLaunch)
   // ---- name labels beside the icons (DockLabelLogic, DockLabels.js)
   property string labelMode: "off"        // off | always | hover
   property string labelKind: "all"        // all | apps | groups | folders
@@ -1343,7 +1344,6 @@ Item {
     onLoaded: root.handleThemeChanged()
     onFileChanged: themeIconsFile.reload()
   }
-
 
 
   CappedFileView {

@@ -109,6 +109,9 @@ Item {
     }
   }
 
+  // Launches from outside the dock (launchBounceFrom: "anywhere").
+  DockLaunchWatch { docks: docks.instances || [] }
+
   // Focused monitor's dock first, so keybinds act where the user is looking.
   function orderedDocks() {
     var list = docks.instances || []

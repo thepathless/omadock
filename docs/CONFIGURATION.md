@@ -46,6 +46,7 @@
   "showTooltips": true,
   "advancedTooltips": true,
   "launchBounce": true,
+  "launchBounceFrom": "dock",
   "urgentBounce": "brief",
   "notificationBounce": "brief",
   "attentionHop": "same",
@@ -129,6 +130,7 @@
 | `showAppsButton` / `appsButtonAction` | `bool` / `string` | `true` / `"menu"` | Omarchy launcher tile visibility and surface: `"menu"`, `"grid"` (Omarchy 4.5+), or `"start"`. |
 | `showTooltips` / `advancedTooltips` / `tooltipDelay` / `wheelStepDelay` | mixed | `true` / `true` / `450` / `150` | Hover tooltip visibility, live screencopy window card stacks, hover dwell, and wheel-cycle throttle. |
 | `launchBounce` / `showUrgentHint` / `urgentOnNotification` | `bool` | `true` | Bounce animation on app launch and urgent alerts. |
+| `launchBounceFrom` | `string` | `"dock"` | Which launches bounce: those started from the dock (`"dock"`), or also apps launched through GIO elsewhere, such as Omarchy's app launcher or an app's Open With (`"anywhere"`, as on macOS; watches the session bus with `busctl`). Keybindings that run a command through `uwsm-app` directly are not seen. |
 | `urgentBounce` / `notificationBounce` | `string` | `"brief"` | How an icon bounces when a window asks for attention (Hyprland urgent, a failed task) and when its app sends a notification: `"brief"` (`attentionSeconds` of the dock being shown), `"once"` (one hop, like a macOS informational request), `"focus"` (until you switch to the app, like a macOS critical request), or `"off"` (still marked urgent). A window's request outranks a notification's, and a request never shortens one in progress. |
 | `attentionHop` | `string` | `"same"` | `"high"` makes attention hops rise higher than launch hops, as on macOS. |
 | `attentionSeconds` | `int` | `10` | How long a `"brief"` bounce lasts, in seconds of the dock being shown (`2–30`). |

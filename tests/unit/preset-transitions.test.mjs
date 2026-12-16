@@ -14,7 +14,7 @@ const DockModel = module("DockModel.js")
 const DockPresets = module("DockPresets.js")
 const DockLabels = module("DockLabels.js")
 const ctx = vm.createContext({ console, DockModel, DockPresets, DockLabels,
-  DockLayout: module("DockLayout.js"), DockMotion: module("DockMotion.js"), DockAttention: module("DockAttention.js"),
+  DockLayout: module("DockLayout.js"), DockMotion: module("DockMotion.js"), DockAttention: module("DockAttention.js"), DockLaunch: module("DockLaunch.js"),
   DockFloating: module("DockFloating.js"), Buttons: module("Buttons.js") })
 // Run the actual QtObject function bodies, not a copy of preset application.
 const qml = readFileSync(new URL("components/logic/DockConfigLogic.qml", base), "utf8")
@@ -205,12 +205,14 @@ test("shipped active detection fails closed without required setup state; old sa
 
 test("attention bounce settings default to today's dock and round-trip", () => {
   const fresh = root()
-  const keys = (r) => [r.urgentBounce, r.notificationBounce, r.attentionHop, r.attentionSeconds, r.hiddenBounce]
-  assert.deepEqual(keys(fresh), ["brief", "brief", "same", 10, "wait"])
-  const set = root({ urgentBounce: "focus", notificationBounce: "once", attentionHop: "high", attentionSeconds: 5, hiddenBounce: "peek" })
+  const keys = (r) => [r.urgentBounce, r.notificationBounce, r.attentionHop, r.attentionSeconds, r.hiddenBounce,
+    r.launchBounceFrom]
+  assert.deepEqual(keys(fresh), ["brief", "brief", "same", 10, "wait", "dock"])
+  const set = root({ urgentBounce: "focus", notificationBounce: "once", attentionHop: "high", attentionSeconds: 5,
+    hiddenBounce: "peek", launchBounceFrom: "anywhere" })
   const saved = plain(ctx.buildConfig(set, {}))
-  assert.deepEqual(keys(saved), ["focus", "once", "high", 5, "peek"])
-  assert.deepEqual(keys(root(saved)), ["focus", "once", "high", 5, "peek"])
+  assert.deepEqual(keys(saved), ["focus", "once", "high", 5, "peek", "anywhere"])
+  assert.deepEqual(keys(root(saved)), ["focus", "once", "high", 5, "peek", "anywhere"])
 })
 
 test("hide delay and reveal area load clamped, default to today's dock and round-trip", () => {
