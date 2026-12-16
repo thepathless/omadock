@@ -46,6 +46,10 @@
   "showTooltips": true,
   "advancedTooltips": true,
   "launchBounce": true,
+  "urgentBounce": "brief",
+  "notificationBounce": "brief",
+  "attentionHop": "same",
+  "attentionSeconds": 10,
   "showNotificationBadges": true,
   "badgeStyle": "count",
   "badgePosition": "top-right",
@@ -124,6 +128,9 @@
 | `showAppsButton` / `appsButtonAction` | `bool` / `string` | `true` / `"menu"` | Omarchy launcher tile visibility and surface: `"menu"`, `"grid"` (Omarchy 4.5+), or `"start"`. |
 | `showTooltips` / `advancedTooltips` / `tooltipDelay` / `wheelStepDelay` | mixed | `true` / `true` / `450` / `150` | Hover tooltip visibility, live screencopy window card stacks, hover dwell, and wheel-cycle throttle. |
 | `launchBounce` / `showUrgentHint` / `urgentOnNotification` | `bool` | `true` | Bounce animation on app launch and urgent alerts. |
+| `urgentBounce` / `notificationBounce` | `string` | `"brief"` | How an icon bounces when a window asks for attention (Hyprland urgent, a failed task) and when its app sends a notification: `"brief"` (`attentionSeconds` of the dock being shown), `"once"` (one hop, like a macOS informational request), `"focus"` (until you switch to the app, like a macOS critical request), or `"off"` (still marked urgent). A window's request outranks a notification's, and a request never shortens one in progress. |
+| `attentionHop` | `string` | `"same"` | `"high"` makes attention hops rise higher than launch hops, as on macOS. |
+| `attentionSeconds` | `int` | `10` | How long a `"brief"` bounce lasts, in seconds of the dock being shown (`2–30`). |
 | `showNotificationBadges` / `badgeStyle` / `badgePosition` / `badgeColor` | mixed | `true` / `"count"` / `"top-right"` / `"accent"` | Sticky notification counter/dot (`"accent"`, `"urgent"`, `"neutral"`), cleared on focus. |
 | `urgentSound` / `urgentSoundName` | `bool` / `string` | `true` / `"bell"` | XDG sound theme alert playback (respects Do Not Disturb). |
 | `pinnedFolders` / `appGroups` / `showRemovableDrives` / `warnUnsafeRemoval` | mixed | `[Downloads]` / `[]` / `true` / `true` | Folder stack pins, icon collections, USB drive icons, and unmounted-removal warnings.

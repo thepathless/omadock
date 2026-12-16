@@ -83,7 +83,6 @@ Item {
   property bool _dragJustEnded: false
   property real dragStartX: 0
   property real dragStartY: 0
-  property real bounceY: 0
   property real homeCenter: 0
   property int labelSlot: -1
   readonly property real labelExtra: label.extra
@@ -174,94 +173,20 @@ Item {
     return item.displayName
   }
 
-  // The pulse carries both attention states: urgency, and a launch in
-  // progress, where it breathes under the bounce.
-  property real pulse: 1.0
-  // Urgency animates for URGENT_ANIMATION_MS, then only the indicator's
-  // urgent colour remains: an unattended urgent window must not keep the
-  // dock (and the compositor) redrawing forever. A new urgent event starts
-  // it again.
-  readonly property int urgentAnimationMs: 10000
-  property bool urgentFresh: false
-  function restartUrgentAnimation() {
-    if (!item.urgent) return
-    item.urgentFresh = true
-    if (root && root.dockVisible) urgentCalm.restart()
-    else urgentCalm.stop()
+  // The bounce and the pulse: launch and attention (DockAttention.js).
+  DockAttention {
+    id: attention
+    root: item.root
+    motion: item.motion
+    urgent: item.urgent
+    starting: item.starting
+    keys: [item.appId].concat((item.windowList || []).map(function(w) { return w ? w.address : "" }))
+    taskFailed: !!item.taskInfo && item.taskInfo.status === "error"
   }
-  onUrgentChanged: {
-    if (item.urgent) item.restartUrgentAnimation()
-    else { item.urgentFresh = false; urgentCalm.stop() }
-  }
-  Component.onCompleted: item.restartUrgentAnimation()
-  // Whether the latest urgency event names this app or one of its windows.
-  function isUrgentEventForMe() {
-    var keys = root ? (root.urgentEventKeys || []) : []
-    if (keys.indexOf(item.appId) >= 0) return true
-    var list = item.windowList || []
-    for (var i = 0; i < list.length; i++)
-      if (list[i] && keys.indexOf(list[i].address) >= 0) return true
-    return false
-  }
-  Connections {
-    target: root
-    // A new urgency event for this app while it is still marked urgent.
-    function onUrgentEventsChanged() {
-      if (item.isUrgentEventForMe()) Qt.callLater(item.restartUrgentAnimation)
-    }
-  }
-  // Counts only while the dock is shown, so an autohidden dock still
-  // bounces when it is revealed.
-  Timer {
-    id: urgentCalm
-    interval: item.urgentAnimationMs
-    running: false
-    onTriggered: item.urgentFresh = false
-  }
-  Connections {
-    target: root
-    function onDockVisibleChanged() {
-      if (!item.urgentFresh) return
-      if (root.dockVisible) urgentCalm.restart()
-      else urgentCalm.stop()
-    }
-  }
-
-  readonly property bool pulsing: item.starting || (item.urgent && item.urgentFresh)
-  // The pulse finishes its breath before it rests; without one-shots it
-  // never starts.
-  onPulsingChanged: if (!item.pulsing && !(item.motion && item.motion.oneShots)) item.pulse = 1.0
-
-  SequentialAnimation on pulse {
-    running: item.pulsing && (root ? root.dockVisible : false) && !!item.motion && item.motion.oneShots
-    alwaysRunToEnd: true
-    loops: Animation.Infinite
-    NumberAnimation { from: 1.0; to: 0.35; duration: 650; easing.type: Easing.InOutQuad }
-    NumberAnimation { from: 0.35; to: 1.0; duration: 650; easing.type: Easing.InOutQuad }
-  }
-
-  readonly property bool bouncing: root ? ((item.starting && root.launchBounce) || (item.urgent && item.urgentFresh && root.showUrgentHint)) && !!item.motion && item.motion.oneShots : false
-
-  // The hop in flight lands before the bounce stops (a window appearing
-  // mid-air used to snap the icon down from 13 px).
-  SequentialAnimation on bounceY {
-    running: item.bouncing && (root ? root.dockVisible : false)
-    onStopped: item.launchLanding = false
-    alwaysRunToEnd: true
-    loops: Animation.Infinite
-    NumberAnimation { from: 0; to: -Style.space(13); duration: 260; easing.type: Easing.OutQuad }
-    NumberAnimation { from: -Style.space(13); to: 0; duration: 260; easing.type: Easing.OutBounce }
-    ScriptAction { script: item.launchLanding = false }
-    PauseAnimation { duration: item.urgent ? 380 : 220 }
-  }
-
-  // A launch that ended with the icon in the air: its last hop is still
-  // landing. "When running" pinned names (labelPinned) wait for it, so the
-  // tile widens once the bounce is over. Read from the icon's height, not
-  // the animation's running, which turns false at once though the hop
-  // runs to its end.
-  property bool launchLanding: false
-  onStartingChanged: item.launchLanding = !item.starting && item.bounceY < 0
+  readonly property real bounceY: attention.bounceY
+  readonly property real pulse: attention.pulse
+  readonly property bool pulsing: attention.pulsing
+  readonly property bool launchLanding: attention.launchLanding
   readonly property bool nameAwake: item.running && !item.starting && !item.launchLanding
 
   // The icon carries every state on its own: it grows on hover, dips on

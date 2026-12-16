@@ -7,6 +7,7 @@ import Quickshell.Services.Mpris
 import qs.Commons
 import qs.Ui
 import "../../DockModel.js" as DockModel
+import "../../DockAttention.js" as DockAttention
 import "../../DockTasks.js" as DockTasks
 
 // Logic extracted from Dock.qml: stateless functions, the dock root
@@ -68,7 +69,6 @@ QtObject {
     var activeHandle = root.hyprToplevelFor(ToplevelManager.activeToplevel)
     var activeAddr = root.windowAddress(activeHandle)
 
-    var map = DockModel.copyMap(root.urgentMap)
     var found = false
     var eventKeys = []
 
@@ -93,19 +93,19 @@ QtObject {
 
       // Foreground Suppression Rule: An app currently focused in the foreground suppresses urgency bounce
       if (!isFocused) {
-        map[appId] = true
         eventKeys.push(appId)
         for (var w2 = 0; w2 < wins.length; w2++) {
           var wa2 = wins[w2] ? wins[w2].address : ""
-          if (wa2) { map[wa2] = true; eventKeys.push(wa2) }
+          if (wa2) eventKeys.push(wa2)
         }
         found = true
       }
     }
 
     if (found) {
-      root.urgentMap = map
+      root.urgentMap = DockAttention.markUrgent(root.urgentMap, eventKeys, "notification")
       root.urgentEventKeys = eventKeys
+      root.urgentEventKind = "notification"
       root.urgentEvents++
       root.modelTimerRestart()
     }

@@ -44,7 +44,7 @@ MAX_LINES = 800
 # isAppMatch/entryFor/getCandidates to a sibling as arguments - threading the
 # model through the window scan for no saving the batch needed.
 ROOT_CEILINGS = {
-    "Dock.qml": 2332,    "DockModel.js": 1284,
+    "Dock.qml": 2299,    "DockModel.js": 1284,
 }
 
 # Rule 5: the live suites, ratcheted at the size they had when the cap was
@@ -55,6 +55,7 @@ ROOT_CEILINGS = {
 # made AGENTS.md's "every tests/live/*.sh" claim false. A suite with no entry
 # is reported below, so the table cannot fall behind again.
 SHELL_CEILINGS = {
+    "tests/live/attention.sh": 307,
     "tests/live/interactions.sh": 617,
     "tests/live/tasks.sh": 593,
     "tests/live/wave-frame.sh": 307,

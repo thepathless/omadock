@@ -49,6 +49,56 @@ Column {
     checked: root ? root.launchBounce : true
     onToggled: root.setOption("launchBounce", !root.launchBounce)
   }
+  ChoiceRow {
+    key: "urgentBounce"
+    label: "Attention bounce"
+    hint: "When a window asks for attention. Once is one hop; Until focused keeps bouncing until you switch to the app."
+    available: root ? root.showUrgentHint : true
+    options: [
+      { value: "brief", label: "Brief" },
+      { value: "once", label: "Once" },
+      { value: "focus", label: "Until focused" },
+      { value: "off", label: "Off" }
+    ]
+    value: root ? root.urgentBounce : "brief"
+    onPicked: function(v) { root.setOption("urgentBounce", v) }
+  }
+  ChoiceRow {
+    key: "notificationBounce"
+    label: "Notification bounce"
+    hint: "When an app sends a notification."
+    available: root ? (root.showUrgentHint && root.urgentOnNotification) : true
+    options: [
+      { value: "brief", label: "Brief" },
+      { value: "once", label: "Once" },
+      { value: "focus", label: "Until focused" },
+      { value: "off", label: "Off" }
+    ]
+    value: root ? root.notificationBounce : "brief"
+    onPicked: function(v) { root.setOption("notificationBounce", v) }
+  }
+  ChoiceRow {
+    key: "attentionHop"
+    label: "Attention hop"
+    hint: "High jumps higher for attention than for a launch, so the two read apart."
+    options: [
+      { value: "same", label: "Same" },
+      { value: "high", label: "High" }
+    ]
+    value: root ? root.attentionHop : "same"
+    onPicked: function(v) { root.setOption("attentionHop", v) }
+  }
+  SliderRow {
+    key: "attentionSeconds"
+    label: "Brief bounce"
+    hint: "How long a Brief attention or notification bounce lasts while the dock is shown."
+    minimum: 2
+    maximum: 30
+    step: 1
+    suffix: " s"
+    value: root ? root.attentionSeconds : 10
+    onCommitted: function(v) { root.setOption("attentionSeconds", Math.round(v)) }
+  }
 
   SettingsSection {
     title: Tr.t("settings.effectsTuning", "Advanced shadow, blur & grain")

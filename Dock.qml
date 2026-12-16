@@ -177,7 +177,7 @@ Item {
   readonly property var menuPresetTimerRef: menuPresetTimer
   readonly property var noWarpProcRef: noWarpProc
   readonly property var notificationBadgeTimerRef: notificationBadgeTimer
-  readonly property var revealHoverRef: revealHover
+  readonly property var revealHoverRef: revealStrip.hover
   readonly property var revealTimerRef: revealTimer
   readonly property var themeFileReloadRef: themeFileReload
   readonly property var badgeFileRef: badgeFile
@@ -517,11 +517,11 @@ Item {
   property var clientRects: ({})
   property var urgentMap: ({})
   property var pendingUrgent: ({}) // held by urgentSettleTimer (DockEventLogic)
-  // Counts urgency events (Hyprland urgent, app notifications) so items can
-  // animate again for a new event while they are already marked urgent.
+  // Counts urgency events, so a tile already urgent can bounce again.
   property int urgentEvents: 0
-  // The app ids and window addresses the latest urgency event was about.
+  // The latest event's app ids and window addresses, and its source.
   property var urgentEventKeys: []
+  property string urgentEventKind: ""
   property var recentOpenedWindowAddrs: ({})
 
   // Per app: the window it parked last, and the window it was in last. Both
@@ -874,6 +874,10 @@ Item {
   readonly property bool clickToMinimize: root.minimizeMode !== "off"
   property bool showUrgentHint: true
   property bool urgentOnNotification: true
+  property string urgentBounce: "brief"        // brief | once | focus | off (DockAttention)
+  property string notificationBounce: "brief"  // brief | once | focus | off
+  property string attentionHop: "same"         // same | high
+  property int attentionSeconds: 10            // how long "brief" bounces
   // ---- name labels beside the icons (DockLabelLogic, DockLabels.js)
   property string labelMode: "off"        // off | always | hover
   property string labelKind: "all"        // all | apps | groups | folders
@@ -2163,47 +2167,10 @@ Item {
     }
 
     // Bottom edge reveal strip — thin edge trigger with zero click-swallowing
-    Item {
+    DockRevealStrip {
       id: revealStrip
-      anchors.bottom: parent.bottom
-      readonly property var box: DockLayout.revealStripBox(root.revealArea, parent.width,
-        (dockCardComp && dockCardComp.dockCard.width > 0) ? dockCardComp.dockCard.width : Style.space(320),
-        !!(dockCardComp && dockCardComp.stretch), root.placement.align, Style.gapsOut, Style.space(96),
-        Math.max(48, Style.space(48)))
-      x: box.x
-      width: box.width
-      // The card's handlers sit above the band an "edge" reveal keeps.
-      height: DockLayout.revealStripHeight(root.revealArea, root.autohide && !root.floatingWatch.yieldDock,
-        root.dockVisible, root.intelligentAutohide && !root.windowsOverlapDock, root.revealHeight, root.edgeGap + (dockCardComp ? dockCardComp.dockCard.height : 0))
-      visible: height > 0
-
-      HoverHandler {
-        id: revealHover
-        onHoveredChanged: root.syncVisibility()
-      }
-
-      // A drag reaching the edge reveals a hidden dock, like hovering does.
-      DropArea {
-        anchors.fill: parent
-        keys: ["text/uri-list"]
-        onEntered: root.externalDragOver = true
-        onExited: if (!dockCardComp.folderDropActive) root.externalDragOver = false
-      }
-
-      Rectangle {
-        id: revealStripRect
-        anchors.bottom: parent.bottom
-        x: Math.round((parent.width - width) / 2)
-        Behavior on x {
-          NumberAnimation { duration: root.motion.slow; easing.type: Easing.OutCubic }
-        }
-        width: revealHover.hovered ? Style.space(48) : Style.space(24)
-        height: Style.space(3)
-        radius: height / 2
-        color: Util.alpha(Commons.Color.bar.text, revealHover.hovered ? 0.6 : 0.25)
-        Behavior on width { NumberAnimation { duration: root.motion.fast; easing.type: Easing.OutCubic } }
-        Behavior on color { ColorAnimation { duration: root.motion.fast } }
-      }
+      rootRef: root
+      card: dockCardComp
     }
 
     // Clears a drag released outside the card (popups dismiss through their focus grabs).
