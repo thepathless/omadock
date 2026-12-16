@@ -76,6 +76,7 @@ var SETTINGS_SEARCH = [
   { key: "notificationBounce", page: "motion", label: "Notification bounce", terms: ["notification", "urgent", "bounce"] },
   { key: "attentionHop", page: "motion", label: "Attention hop", terms: ["urgent", "attention", "bounce", "height", "higher"] },
   { key: "attentionSeconds", page: "motion", label: "Brief bounce", terms: ["urgent", "attention", "bounce", "duration", "seconds", "long"] },
+  { key: "hiddenBounce", page: "motion", label: "Bounce while hidden", terms: ["hidden", "peek", "edge", "bounce", "attention"] },
   { key: "showShadow", page: "motion", label: "Shadow", terms: ["drop", "elevation", "shadow"] },
   { key: "shadowStrength", page: "motion", label: "Shadow strength", terms: ["shadow"] },
   { key: "blurSystem", page: "motion", label: "Blur from system", terms: ["frost", "hyprland"] },

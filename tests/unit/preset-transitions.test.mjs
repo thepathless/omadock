@@ -205,12 +205,12 @@ test("shipped active detection fails closed without required setup state; old sa
 
 test("attention bounce settings default to today's dock and round-trip", () => {
   const fresh = root()
-  const keys = (r) => [r.urgentBounce, r.notificationBounce, r.attentionHop, r.attentionSeconds]
-  assert.deepEqual(keys(fresh), ["brief", "brief", "same", 10])
-  const set = root({ urgentBounce: "focus", notificationBounce: "once", attentionHop: "high", attentionSeconds: 5 })
+  const keys = (r) => [r.urgentBounce, r.notificationBounce, r.attentionHop, r.attentionSeconds, r.hiddenBounce]
+  assert.deepEqual(keys(fresh), ["brief", "brief", "same", 10, "wait"])
+  const set = root({ urgentBounce: "focus", notificationBounce: "once", attentionHop: "high", attentionSeconds: 5, hiddenBounce: "peek" })
   const saved = plain(ctx.buildConfig(set, {}))
-  assert.deepEqual(keys(saved), ["focus", "once", "high", 5])
-  assert.deepEqual(keys(root(saved)), ["focus", "once", "high", 5])
+  assert.deepEqual(keys(saved), ["focus", "once", "high", 5, "peek"])
+  assert.deepEqual(keys(root(saved)), ["focus", "once", "high", 5, "peek"])
 })
 
 test("hide delay and reveal area load clamped, default to today's dock and round-trip", () => {

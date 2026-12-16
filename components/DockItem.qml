@@ -182,6 +182,8 @@ Item {
     starting: item.starting
     keys: [item.appId].concat((item.windowList || []).map(function(w) { return w ? w.address : "" }))
     taskFailed: !!item.taskInfo && item.taskInfo.status === "error"
+    iconSource: iconImg.source
+    iconCenterX: item.iconCenterX
   }
   readonly property real bounceY: attention.bounceY
   readonly property real pulse: attention.pulse

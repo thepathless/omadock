@@ -17,7 +17,11 @@
 #      default 10, so the setting is what ends it) after the last one, timed
 #      from when the event reached the dock; hiding the dock pauses the
 #      countdown instead of starting it over.
-#   6. The dock's log gains no error line across all of it.
+#   6. "peek": with autohide, a hidden dock's tile rises over the screen edge
+#      at its own place as it hops, without the dock showing; "wait" shows
+#      nothing; a launch peeks too; a peek in the air when the urgency ends
+#      lands rather than vanishing.
+#   7. The dock's log gains no error line across all of it.
 #
 # Hops are counted off the tile's own bounceY by a recorder in the fixture
 # (attention-shell.qml), so a binding that never reaches the icon cannot pass.
@@ -120,6 +124,13 @@ if [ -n "$(probe_addresses)" ]; then
   echo "   REFUSING: a $TARGET window is already open" >&2
   exit 1
 fi
+# The suite's own desktop entry, for the launch checks: it starts nothing that
+# shows a window, so its launch bounce runs until the dock's launch timeout.
+LAUNCH_ID="omadocklaunchprobe"
+mkdir -p "$TMPD/xdg/applications"
+printf '[Desktop Entry]\nType=Application\nName=OmaDock Launch Probe\nExec=true\nIcon=application-x-executable\n' \
+  >"$TMPD/xdg/applications/$LAUNCH_ID.desktop"
+export XDG_DATA_HOME="$TMPD/xdg"
 MAIN_SRC="$TMPD/main-cfg.json"
 python3 - "$HOME/.config/omarchy/omadock.json" "$MAIN_SRC" "$MAIN_SCREEN" <<'PY' || exit 1
 import json, sys
@@ -127,7 +138,7 @@ conf = json.load(open(sys.argv[1]))
 conf.update(screen=sys.argv[3], multiMonitor=False, perMonitorApps=False, autohide=False,
             intelligentAutohide=False, animations="full", showUrgentHint=True, urgentOnNotification=True,
             urgentSound=False, urgentBounce="brief", notificationBounce="brief", attentionHop="same",
-            attentionSeconds=5)
+            launchBounce=True, hiddenBounce="wait", attentionSeconds=5)
 json.dump(conf, open(sys.argv[2], "w"), indent=2)
 PY
 hyprctl output create headless "$MAIN_SCREEN" >/dev/null 2>&1 \
@@ -281,6 +292,73 @@ else
 fi
 reset_tile
 
+echo "-- peek: an autohidden dock's tile rises over the edge; wait shows nothing"
+# Last: autohide stays on from here.
+t set autohide=true >/dev/null
+t set notificationBounce=once >/dev/null
+t shown false >/dev/null
+sleep 0.5
+read -r hops _ _ <<<"$(observe 1.2 t notify "$TARGET")"
+shown=$(t report | field peekShown)
+[ "$hops" = 0 ] && python3 -c 'import sys; sys.exit(0 if float(sys.argv[1]) == 0 else 1)' "$shown"   && note "wait: no hop and nothing over the edge" || red "wait: hops=$hops, ${shown}px over the edge (want 0, 0)"
+t clear "$TARGET" >/dev/null
+sleep 0.8
+t set hiddenBounce=peek >/dev/null
+# Watch first: the one hop can land before a slow IPC call returns.
+t watch "$TARGET" >/dev/null
+t notify "$TARGET" >/dev/null
+sleep 2
+read -r hops shown offset icon <<<"$(t report | python3 -c 'import json,sys
+d = json.load(sys.stdin)
+print(d["hops"], round(d["peekShown"], 1), round(d["peekOffset"], 1), d["icon"])')"
+# Over the edge: more than half the icon, never far above it (the hop's own
+# height is the most it adds), at its tile's place.
+if [ "$hops" = 1 ] && python3 -c 'import sys; s, o, i = map(float, sys.argv[1:]); sys.exit(0 if 0.5 * i < s < i + 30 and 0 <= o <= 2 else 1)' "$shown" "$offset" "$icon"; then
+  note "peek: one hop, ${shown}px of a ${icon}px icon over the edge, ${offset}px from its tile"
+else
+  red "peek: hops=$hops, ${shown}px over the edge (icon ${icon}px), ${offset}px off its tile"
+fi
+[ "$(t screen | field visible)" = False ] && note "the dock stayed hidden" || red "peeking revealed the dock"
+t clear "$TARGET" >/dev/null
+sleep 0.8
+# Focusing the app mid-hop ends the request; the peek in the air still lands.
+arm
+t clearwhenhigh "$TARGET" >/dev/null
+t notify "$TARGET" >/dev/null
+sleep 1.5
+read -r cleared cuts <<<"$(t report | python3 -c 'import json,sys
+d = json.load(sys.stdin)
+print(d["clearedHigh"], d["peekCuts"])')"
+if [ "$cleared" = True ] && [ "$cuts" = 0 ]; then
+  note "urgency ended mid-air: the peek landed rather than vanishing"
+else
+  red "urgency ended mid-air: cleared=$cleared, the peek vanished $cuts time(s) from high"
+fi
+# A launch while hidden peeks too (a launch has no "wait": it is not replayed),
+# launched as a click on its tile launches it.
+pinned=""
+for _ in $(seq 15); do
+  pinned=$(t pin "$LAUNCH_ID" | field ok)
+  [ "$pinned" = True ] && break
+  sleep 0.3
+done
+if [ "$pinned" != True ]; then
+  red "the dock never showed a tile for the suite's desktop entry"
+else
+  t watch "$LAUNCH_ID" >/dev/null
+  t launch "$LAUNCH_ID" >/dev/null
+  sleep 1.5
+  read -r hops shown <<<"$(t report | python3 -c 'import json,sys
+d = json.load(sys.stdin)
+print(d["hops"], round(d["peekShown"], 1))')"
+  if [ "$hops" -ge 1 ] && python3 -c 'import sys; sys.exit(0 if float(sys.argv[1]) > 0 else 1)' "$shown"; then
+    note "launch: peeked over the edge ($hops hop(s), ${shown}px)"
+  else
+    red "launch: hops=$hops, ${shown}px over the edge while hidden"
+  fi
+fi
+[ "$(t screen | field visible)" = False ] || red "a launch peek revealed the dock"
+
 after=$(errlines)
 if [ "$after" -le "$before" ]; then
   note "the dock's log gained no error line ($before -> $after)"
@@ -300,7 +378,7 @@ done
 [ "$(monitor_list)" = "$OWNER_MONITORS" ] || red "the owner's outputs did not come back as they were"
 
 if [ "$fail" = 0 ]; then
-  echo "ATTENTION PASSED: once, hidden, focus, high and brief behave as set"
+  echo "ATTENTION PASSED: once, hidden, focus, high, brief and peek behave as set"
 else
   echo "ATTENTION FAILED" >&2
 fi
