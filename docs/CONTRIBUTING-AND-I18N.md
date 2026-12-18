@@ -10,7 +10,7 @@
 | `components/logic/` | Stateless `QtObject` controllers (`root` first argument, no visual/timer/process items). |
 | `components/` & `components/settings/` | QML UI tiles, popups, `LiquidGlassLayer`, `CappedFileView`, and search-indexed Settings panel. |
 | `shaders/` | Fragment shaders (`liquidglass.frag`, `glass.frag`, `gradient.frag`, `grain.frag`, `iconstyle.frag`, `hoverfx.frag`) with deterministic `.qsb` bundles. |
-| `scripts/` | Bounded Python/bash helpers (`icon-index.sh`, `icon-theme.sh`, `list-folder.py`, `list-drives.py`, `eject-drive.py`, `terminal-hosts.py`, `drop-check.py`, `notification-popups.py`, `omadock-task.sh`). |
+| `scripts/` | Bounded Python/bash helpers (`icon-index.sh`, `icon-theme.sh`, `list-folder.py`, `list-drives.py`, `eject-drive.py`, `terminal-hosts.py`, `drop-check.py`, `notification-popups.py`, `omadock-task.sh`, `launch-watch.py`). |
 | `i18n/` | Localization catalogs (`en.json`, `pl.json`), loaded via `components/strings/Tr.qml`. |
 | `tests/` | Node/Python unit gates (`tests/unit/`), static structure/security/i18n/shader checks (`tests/static/`), live probe suites (`tests/live/`), and benchmarks (`tests/bench/`). |
 

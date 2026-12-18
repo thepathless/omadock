@@ -72,6 +72,7 @@ var SETTINGS_SEARCH = [
   { key: "animations", page: "motion", label: "Animations", terms: ["motion", "reduce", "reduced", "off", "speed", "transitions"] },
   { key: "hoverEffect", page: "motion", label: "Hover effect", terms: ["zoom", "wave", "lift", "glow", "glitch", "highlight", "magnify"] },
   { key: "launchBounce", page: "motion", label: "Launch bounce", terms: ["animation", "starting"] },
+  { key: "launchBounceFrom", page: "motion", label: "Bounce launches from", terms: ["launcher", "launch", "starting", "anywhere"] },
   { key: "urgentBounce", page: "motion", label: "Attention bounce", terms: ["urgent", "attention", "bounce", "once", "focused"] },
   { key: "notificationBounce", page: "motion", label: "Notification bounce", terms: ["notification", "urgent", "bounce"] },
   { key: "attentionHop", page: "motion", label: "Attention hop", terms: ["urgent", "attention", "bounce", "height", "higher"] },

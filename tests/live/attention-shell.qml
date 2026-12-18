@@ -183,7 +183,10 @@
       if (step === "now")
         return JSON.stringify({ ok: true, now: Date.now() })
 
-      // A launch of the app, marked the way the dock's own click marks one.
+      // Whether the dock still counts a launch of the app (arg) as pending.
+      if (step === "pending")
+        return JSON.stringify({ ok: true, pending: !!(d.launchPending || {})[arg] })
+
       // Pin a desktop entry, as its menu's Pin would.
       if (step === "pin") {
         var known = !!d.resolveDesktopEntry(arg)

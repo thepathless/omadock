@@ -144,7 +144,7 @@ done
 # Exercise every indexed target against the actual, laid-out QML tree.
 call targets '' > "$WORK/targets.json"
 mapfile -t targets < <(python3 -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1]))))' "$WORK/targets.json")
-[ "${#targets[@]}" -eq 100 ] || fail "expected 100 search targets, found ${#targets[@]}"
+[ "${#targets[@]}" -eq 101 ] || fail "expected 101 search targets, found ${#targets[@]}"
 for key in "${targets[@]}"; do
   call goto "$key" >/dev/null
   wait_check "$key" target "$key"
