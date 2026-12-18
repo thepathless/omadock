@@ -50,6 +50,7 @@ omarchy plugin validate .
 ./tests/live/teardown.sh
 ./tests/live/label-metrics.sh
 ./tests/live/tasks.sh
+./tests/live/attention.sh
 ./tests/live/interactions.sh
 ./tests/live/settings-navigation.sh
 ```

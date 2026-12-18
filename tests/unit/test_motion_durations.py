@@ -19,12 +19,12 @@ def is_literal(line):
     expr = m.group(1)
     return bool(re.search(r"\d", expr)) and "motion" not in expr and "fadeMs" not in expr
 ALLOWED = {
-    # launch / urgent bounce and pulse (oneShots)
-    ("components/DockItem.qml", "from: 1.0; to: 0.35; duration: 650"),
-    ("components/DockItem.qml", "from: 0.35; to: 1.0; duration: 650"),
-    ("components/DockItem.qml", "to: -Style.space(13); duration: 260"),
-    ("components/DockItem.qml", "to: 0; duration: 260"),
-    ("components/DockItem.qml", "PauseAnimation { duration: item.urgent ? 380 : 220 }"),
+    # launch / attention bounce and pulse (oneShots)
+    ("components/DockAttention.qml", "from: 1.0; to: 0.35; duration: 650"),
+    ("components/DockAttention.qml", "from: 0.35; to: 1.0; duration: 650"),
+    ("components/DockAttention.qml", "from: 0; to: 1; duration: 260"),
+    ("components/DockAttention.qml", "to: 0; duration: 260"),
+    ("components/DockAttention.qml", "PauseAnimation { duration: att.view.alerting ? 380 : 220 }"),
     # drop-target halo (oneShots)
     ("components/DockItem.qml", "from: 0.5; to: 1.0; duration: 350"),
     ("components/DockItem.qml", "from: 1.0; to: 0.5; duration: 350"),

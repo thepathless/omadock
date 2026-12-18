@@ -6,6 +6,7 @@ import "../../Buttons.js" as Buttons
 import "../../DockLabels.js" as DockLabels
 import "../../DockLayout.js" as DockLayout
 import "../../DockMotion.js" as DockMotion
+import "../../DockAttention.js" as DockAttention
 import "../../DockFloating.js" as DockFloating
 
 // Config and preset logic, extracted from Dock.qml so the root file only
@@ -210,6 +211,9 @@ QtObject {
     root.animations = DockMotion.normalizeLevel(parsed ? parsed.animations : "full")
     root.showUrgentHint = parsed ? parsed.showUrgentHint !== false : true
     root.urgentOnNotification = parsed ? parsed.urgentOnNotification !== false : true
+    // How attention bounces (urgentBounce, notificationBounce, attentionHop).
+    var attention = DockAttention.readConfig(parsed)
+    for (var ak in attention) root[ak] = attention[ak]
     root.showNotificationBadges = parsed ? parsed.showNotificationBadges !== false : true
     // Bounded spellings: anything else falls back to the classic badge.
     root.badgeStyle = (parsed && parsed.badgeStyle === "dot") ? "dot" : "count"
@@ -338,6 +342,7 @@ QtObject {
     conf.animations = root.animations
     conf.showUrgentHint = root.showUrgentHint
     conf.urgentOnNotification = root.urgentOnNotification
+    DockAttention.writeConfig(conf, root)
     conf.showNotificationBadges = root.showNotificationBadges
     conf.badgeStyle = root.badgeStyle
     conf.badgePosition = root.badgePosition
