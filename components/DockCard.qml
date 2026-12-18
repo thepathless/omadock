@@ -447,6 +447,7 @@ Item {
       margin: root ? root.artRise + Style.space(4) : 0
       onHoveredChanged: if (root) root.syncVisibility()
     }
+    ThumbWarm { rootRef: cardWrapper.rootRef }
 
     width: cardWrapper.stretch ? cardWrapper.stretch.width : row.implicitWidth + contentLeftInset + contentRightInset
     height: row.implicitHeight + contentTopInset + contentBottomInset
