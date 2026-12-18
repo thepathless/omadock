@@ -2,6 +2,20 @@
 
 All notable changes to `omadock` are documented here and published under [GitHub Releases](https://github.com/thepathless/omadock/releases).
 
+### v4.17.0 — 2026-12-18
+
+Window previews, macOS-style attention and launch motion, hidden-dock peeks, and the `OmaDock` marketplace display name.
+
+- **Minimized windows in hover previews (opt-in)** — `minimizedInPreviews` (default `false`) lists an app's parked windows in its hover preview after the on-screen windows, so they can be previewed and restored even with `showMinimizedTiles: false` (PR #102).
+- **Instant preview handoff & cached stills** — a bounded `Thumbs` store (12 card-sized stills, revision-bound) and `ThumbWarm` warm the front windows as the pointer approaches the dock, so previews open with a picture at once; `TooltipLife` hands a tooltip directly from one tile to the next without ghosting (PR #103, review hardening).
+- **Configurable attention bounces** — macOS-style policies per source: `brief` (default, `attentionSeconds` 2–30 s), `once`, `focus`, `off`; `urgentBounce` and `notificationBounce` are separate (`urgent` window/task requests outrank notifications), and `attentionHop: "high"` raises attention hops above launch hops (PR #104).
+- **Hidden-dock icon peek** — `hiddenBounce: "peek"` lets an autohidden dock's icon bounce over the screen edge without revealing the dock; launch bounces peek too and a `brief` countdown runs while peeking. The default `"wait"` keeps attention until the dock is shown (PR #105). `tileShown` judges the tile's own row slot, so a hidden dock can peek over its transparent card.
+- **Launcher launch bounces** — `launchBounceFrom: "anywhere"` bounces apps launched outside the dock through GIO (Omarchy launcher, Open With); `scripts/launch-watch.py` watches D-Bus with bounded 5 s–60 s retry backoff and stops when no dock listens. The default `"dock"` is unchanged (PR #106).
+- **Autohide after an external drag** — a file drag entering over the apps area now keeps its enter accepted, so Qt sends the exit event and clears `externalDragOver`; previously a refused enter left the dock from autohiding again until shell reload (PR #101).
+- **Marketplace display name** — `manifest.json` `name` is now `OmaDock` (instead of `Dock (OmaDock)`), while the plugin id and repo slug stay `omadock`; catalog cards and derived initials show correctly.
+- **Settings & docs** — new Motion settings (`urgentBounce`, `notificationBounce`, `attentionHop`, `attentionSeconds`, `hiddenBounce`, `launchBounceFrom`) and `minimizedInPreviews` (102 searchable controls, English/Polish), documented in `docs/CONFIGURATION.md`, with `SettingsSearch` dependency rules.
+- **Tests & live harness** — new unit suites for attention policies, launcher launch targeting, preview cache, external drag, tooltip life and the launch watcher; new headless probe suites `attention.sh`, `attention-peek.sh` and `launch-bounce.sh`. Live fixtures updated for fresh configs, the new settings count (102), and icon-theme helper layout (`theme-rescan` keeps `icon-theme-atomic.sh` beside the wrapped helper; `settings-navigation` uses fixture themes and seeds `iconSize`/preset; `apps-menu` scales sampled pixels by output scale).
+
 ### v4.16.9 — 2026-12-18
 
 Refresh the marketplace preview so the dock stays visible in catalog cards.

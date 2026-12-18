@@ -32,18 +32,19 @@ Install recommended Hyprland keybindings (`Super+D`, `Super+M`, `Super+Shift+M`)
 
 - **Zero-CPU autohide** — event-driven `BorderSurface` edge reveal, mapped-window AABB overlap checks, and kernel/netlink watchers with zero background polling timers.
 - **Liquid Glass & theming** — optical directional Fresnel rim and corner-prism refraction shader (`shaders/liquidglass.frag`), compositor blur control, custom/theme gradients, film grain, and icon styles (`original`, `mono`, `pixel`, `dots`).
-- **Wave & hover physics** — cosine-falloff magnification wave or single-tile zoom, lift/glow/glitch shaders, floating hover chips (`dock` or `macos` callout), and wheel-cycled Screencopy window previews.
+- **Wave & hover physics** — cosine-falloff magnification wave or single-tile zoom, lift/glow/glitch shaders, floating hover chips (`dock` or `macos` callout), and wheel-cycled Screencopy window previews with cached first-frame stills and instant handoff between icons.
 
 ![omadock wave magnification and hover callouts](assets/demo-hover.gif)
 
-- **Window state & parking** — 3-state per-window indicators (focused accent bar, open dot, minimized ring, `+N` overflow), configurable click-to-minimize (`active`, `all`, `off`), and docked `special:minimized` preview tiles with tiling slot recovery.
+- **Window state & parking** — 3-state per-window indicators (focused accent bar, open dot, minimized ring, `+N` overflow), configurable click-to-minimize (`active`, `all`, `off`), docked `special:minimized` preview tiles with tiling slot recovery, and opt-in parked windows in hover previews (`minimizedInPreviews`).
+- **Attention & launch motion** — macOS-style attention bounce policies (`brief`, `once`, `focus`, `off`) with separate window/notification policies, hidden-dock icon peeks (`hiddenBounce`), and launch bounces for apps opened from the launcher (`launchBounceFrom`).
 - **Folders, app groups & drives** — drag-to-group icon collections, bounded folder stacks (`stack` or `grid`), automatic USB drive tiles with safe eject, and file drag-and-drop launching.
 
 ![omadock translucent app group popup](assets/showcase-groups.png)
 
 - **Multi-monitor & panel layouts** — floating dock or full-width edge `panel` (`center`, `left`, `right`, `spread`, `taskbar` alignment with minute-precision clock), split sections, and per-monitor window filtering.
 - **Developer HUD & sticky badges** — notification counts persisted across shell restarts, `scripts/omadock-task.sh` command progress badges (`running`, `success`, `error`), and terminal host attribution (`antigravity`, `btop`).
-- **Searchable Settings panel** — fuzzy search across 95 controls, prerequisite links, desktop icon-theme switcher, preset manager, and English/Polish localization (`i18n/`).
+- **Searchable Settings panel** — fuzzy search across 102 controls, prerequisite links, desktop icon-theme switcher, preset manager, and English/Polish localization (`i18n/`).
 
 ![omadock searchable Settings panel in Liquid Glass](assets/showcase-settings.png)
 
@@ -107,7 +108,7 @@ Pull requests must target `experimental`; `main` receives verified release promo
 - [Configuration Reference](docs/CONFIGURATION.md) — complete `omadock.json` defaults, Liquid Glass keys, labels, indicators, and behavior flags.
 - [Controls, Keybindings & IPC](docs/CONTROLS-AND-IPC.md) — full gesture table, Hyprland Lua bindings, and IPC API.
 - [Architecture, Translations & Verification](docs/CONTRIBUTING-AND-I18N.md) — module map, `i18n/` workflow, unit/static/live verification gates.
-- [Changelog](docs/CHANGELOG.md) — release history (`v4.0.1` through `v4.16.9`).
+- [Changelog](docs/CHANGELOG.md) — release history (`v4.0.1` through `v4.17.0`).
 - [Supporters & Contributors](SPONSORS.md) — contributors and sponsors.
 
 ## License
