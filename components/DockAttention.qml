@@ -23,13 +23,14 @@ Item {
   // hidden dock's edge.
   property url iconSource
   property real iconCenterX: 0
-  // Whether the tile's RowSlot is actually on screen (not hidden by fit
-  // overflow, fully tiled/minimized, or fading out): a hidden slot has no
-  // place to peek from.
+  // Whether the tile's own RowSlot is actually shown (not hidden by fit
+  // overflow, fully tiled/minimized, or leaving): a hidden slot has no place
+  // to peek from. Stop at the slot: the card above it is transparent while
+  // autohide hides the dock, and a peek must still show over the edge then.
   readonly property bool tileShown: {
-    for (var p = att.parent; p; p = p.parent)
-      if (!p.visible || p.opacity <= 0) return false
-    return true
+    var p = att.parent
+    while (p && !(typeof p.appear === "number" && typeof p.shown === "boolean")) p = p.parent
+    return !!p && p.visible && p.wanted === true && p.appear > 0.001
   }
 
   // rest | once | brief | focus (DockAttention.js)
