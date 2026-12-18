@@ -239,7 +239,7 @@ assert (w, h) == (w2, h2), "the captures differ in size"
 s = json.load(open(sys.argv[3]))
 layers, monitors = json.load(open(sys.argv[4])), json.load(open(sys.argv[5]))
 mon = next(m for m in monitors if m["name"] == sys.argv[6])
-scale = w / float(mon["width"])
+scale = w * float(mon.get("scale", 1)) / float(mon["width"])
 layer = next(e for e in [e for lvl in layers[mon["name"]]["levels"].values() for e in lvl]
              if e["namespace"] == "omadock" and e["h"] == s["windowHeight"] and e["w"] == s["windowWidth"])
 top = round((layer["y"] - mon["y"]) * scale)
