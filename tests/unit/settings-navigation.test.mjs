@@ -43,7 +43,7 @@ test("every conditional target explains its first prerequisite without changing 
     iconGrid: "iconStyle", iconHoverOriginal: "iconStyle", iconHoverReveal: "iconStyle",
     shadowStrength: "showShadow", blur: "blurSystem", blurSize: "blurSystem",
     revealDelay: "autohide", hideDelay: "autohide", revealArea: "autohide", floatingDock: "", badgeStyle: "badges", badgePosition: "badges",
-    badgeColor: "badges", tooltipDelay: "tooltips", windowPreviews: "tooltips",
+    badgeColor: "badges", tooltipDelay: "tooltips", windowPreviews: "tooltips", minimizedInPreviews: "tooltips",
     perMonitorApps: "multiMonitor", labelFont: "labelMode", labelPlateHeight: "labelMode" }
   for (const [key, prerequisite] of Object.entries(pairs)) {
     const d = S.dependency(key, r)
@@ -80,7 +80,7 @@ test("category declarations and every searchable row remain singular", () => {
   const sources = readdirSync(new URL("components/settings/", root)).filter((f) => f.endsWith(".qml"))
     .map((f) => readFileSync(new URL(`components/settings/${f}`, root), "utf8")).join("\n")
   for (const e of S.SETTINGS_SEARCH) assert.equal(sources.split(`key: "${e.key}"`).length - 1, 1, e.key)
-  assert.equal(S.SETTINGS_SEARCH.length, 95, "the existing searchable options are preserved, plus Liquid Glass controls")
+  assert.equal(S.SETTINGS_SEARCH.length, 96, "the existing searchable options are preserved, plus Liquid Glass controls and minimized windows in previews")
   assert.ok(!readFileSync(new URL("components/settings/ChoiceRow.qml", root), "utf8").includes("focusable: false"))
   assert.ok(panel.includes("p.expanded = true"), "search opens advanced ancestors")
 })

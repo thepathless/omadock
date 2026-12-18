@@ -188,6 +188,7 @@ QtObject {
       ? parsed.appsButtonAction : "menu"
     root.showTooltips = parsed && parsed.showTooltips !== false
     root.showMinimizedTiles = parsed ? parsed.showMinimizedTiles !== false : true
+    root.minimizedInPreviews = parsed ? parsed.minimizedInPreviews === true : false
     root.advancedTooltips = parsed && parsed.advancedTooltips !== false
     root.screenName = parsed && typeof parsed.screen === "string" ? parsed.screen : ""
     root.multiMonitor = parsed ? parsed.multiMonitor === true : false
@@ -258,6 +259,7 @@ QtObject {
     if (root.sharedState) conf.appsButtonAction = root.sharedState.appGrid.mode
     conf.showTooltips = root.showTooltips
     conf.showMinimizedTiles = root.showMinimizedTiles
+    conf.minimizedInPreviews = root.minimizedInPreviews
     conf.hoverEffect = root.hoverEffect
     delete conf.magnification
     conf.launchBounce = root.launchBounce

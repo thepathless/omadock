@@ -649,6 +649,8 @@ Item {
   readonly property string appsButtonAction: root.sharedState ? String(root.sharedState.appGrid.mode) : "menu"
   property bool showTooltips: true
   property bool showMinimizedTiles: true
+  // Hover previews list parked windows too, after the ones on screen.
+  property bool minimizedInPreviews: false
   // "zoom" grows only the icon under the pointer and leaves the layout alone —
   // the default. "wave" grows neighbours; lift, glow and glitch keep the
   // icon's size. "off" disables hover effects.
@@ -1338,8 +1340,6 @@ Item {
     onLoaded: root.handleThemeChanged()
     onFileChanged: themeIconsFile.reload()
   }
-
-
 
   CappedFileView {
     id: themeColorsFile

@@ -1153,6 +1153,14 @@ function allWindowsMinimized(windowList, liveWsOf, minWs) {
   return true
 }
 
+// The windows an app's or group's hover preview lists: the ones on screen,
+// then (minimizedInPreviews) the parked ones, which otherwise show only as
+// preview tiles on the dock.
+function previewWindows(visible, parked, withParked) {
+  var shown = toArray(visible)
+  return withParked ? shown.concat(toArray(parked)) : shown
+}
+
 function focusWindow(toplevel) {
   try {
     if (toplevel && typeof toplevel.activate === "function") toplevel.activate()
