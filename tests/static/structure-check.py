@@ -55,7 +55,10 @@ ROOT_CEILINGS = {
 # made AGENTS.md's "every tests/live/*.sh" claim false. A suite with no entry
 # is reported below, so the table cannot fall behind again.
 SHELL_CEILINGS = {
-    "tests/live/attention.sh": 482,
+    "tests/live/attention-lib.sh": 190,
+    "tests/live/attention-peek.sh": 83,
+    "tests/live/attention.sh": 138,
+    "tests/live/launch-bounce.sh": 108,
     "tests/live/interactions.sh": 617,
     "tests/live/tasks.sh": 593,
     "tests/live/wave-frame.sh": 307,

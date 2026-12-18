@@ -196,6 +196,13 @@ function dependency(key, r) {
   if (key === "revealDelay") return needs(r.autohide, "autohide", "Choose Autohide or Intelligent visibility to set a reveal delay.")
   if (key === "hideDelay") return needs(r.autohide, "autohide", "Choose Autohide or Intelligent visibility to set a hide delay.")
   if (key === "revealArea") return needs(r.autohide, "autohide", "Choose Autohide or Intelligent visibility to choose where the dock reveals from.")
+  if (key === "hiddenBounce") return needs(r.autohide, "autohide", "Enable Autohide or Intelligent visibility to bounce while hidden.")
+  if (key === "launchBounceFrom") return needs(r.launchBounce, "launchBounce", "Enable Launch bounce to choose where launches bounce.")
+  if (key === "urgentBounce") return needs(r.showUrgentHint, "urgentHint", "Enable Urgent highlights to change attention bouncing.")
+  if (key === "notificationBounce") {
+    if (!r.showUrgentHint) return needs(false, "urgentHint", "Enable Urgent highlights to change notification bouncing.")
+    return needs(r.urgentOnNotification, "urgentOnNotification", "Enable Urgent on notification to change notification bouncing.")
+  }
   if (key === "floatingDock") return needs(r.floatingWatch.available, "", "Floating workspace integration requires a compatible Omarchy shell.")
   if (["badgeStyle", "badgePosition", "badgeColor"].indexOf(key) >= 0)
     return needs(r.showNotificationBadges, "badges", "Enable Notification badges to change badge styling.")

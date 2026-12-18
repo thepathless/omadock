@@ -191,6 +191,15 @@ test("peek: attention shows over the edge of an autohidden dock, and its countdo
   assert.equal(M.view("brief", ctx({ shown: true, autohidden: false, hiddenBounce: "peek" })).peek, false)
 })
 
+test("peek: a hidden tile slot never peeks", () => {
+  const hiddenSlot = { urgent: true, shown: false, autohidden: true, hiddenBounce: "peek", tileShown: false }
+  assert.equal(M.view("brief", ctx(hiddenSlot)).peek, false)
+  assert.equal(M.view("brief", ctx(hiddenSlot)).peekable, false)
+  assert.equal(M.view("brief", ctx(hiddenSlot)).bounce, false)
+  assert.equal(M.view("brief", ctx(hiddenSlot)).countdown, false)
+  assert.equal(M.view("brief", ctx({ ...hiddenSlot, tileShown: true })).peek, true)
+})
+
 test("peek: a launch peeks too; with wait, a launch on a hidden dock does not bounce", () => {
   const launch = { urgent: false, launching: true, shown: false, autohidden: true }
   assert.deepEqual(plain(M.view("rest", ctx({ ...launch, hiddenBounce: "peek" }))),

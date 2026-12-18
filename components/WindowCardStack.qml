@@ -112,7 +112,10 @@ Item {
       Image {
         id: cached
         anchors.centerIn: parent
-        readonly property var entry: (card.reached && card.win) ? Thumbs.get(card.win.address) : null
+        readonly property var entry: {
+          if (Thumbs.revision < 0) return null
+          return (card.reached && card.win) ? Thumbs.get(card.win.address) : null
+        }
         readonly property real frameW: Math.max(1, stack.frameWidth - 2)
         readonly property real frameH: Math.max(1, stack.frameHeight - 2)
         readonly property real aspect: entry ? entry.aspect : 1.6

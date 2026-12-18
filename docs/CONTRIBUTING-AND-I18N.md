@@ -38,7 +38,7 @@ python3 tests/static/i18n-en.py --check
 python3 tests/static/security-grep.py
 python3 tests/static/structure-check.py
 REQUIRE_QSB=1 bash tests/static/shaders-in-sync.sh
-/usr/lib/qt6/bin/qmllint --silent -I /usr/share/omarchy/shell Dock.qml DockHost.qml components/*.qml components/settings/*.qml components/logic/*.qml
+/usr/lib/qt6/bin/qmllint --silent -I /usr/share/omarchy/shell Dock.qml DockHost.qml components/*.qml components/settings/*.qml components/logic/*.qml components/thumbs/*.qml
 
 # Manifest & live smoke checks
 ./tests/manifest-check.sh .
@@ -51,6 +51,8 @@ omarchy plugin validate .
 ./tests/live/label-metrics.sh
 ./tests/live/tasks.sh
 ./tests/live/attention.sh
+./tests/live/attention-peek.sh
+./tests/live/launch-bounce.sh
 ./tests/live/interactions.sh
 ./tests/live/settings-navigation.sh
 ```

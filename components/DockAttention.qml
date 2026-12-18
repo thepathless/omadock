@@ -18,10 +18,19 @@ Item {
   // The keys urgentMap can hold for the tile: its app id and window addresses.
   property var keys: []
   property bool taskFailed: false
+  property var taskInfo: null
   // The tile's icon and its centre (tile coordinates), for the peek over a
   // hidden dock's edge.
   property url iconSource
   property real iconCenterX: 0
+  // Whether the tile's RowSlot is actually on screen (not hidden by fit
+  // overflow, fully tiled/minimized, or fading out): a hidden slot has no
+  // place to peek from.
+  readonly property bool tileShown: {
+    for (var p = att.parent; p; p = p.parent)
+      if (!p.visible || p.opacity <= 0) return false
+    return true
+  }
 
   // rest | once | brief | focus (DockAttention.js)
   property string mode: "rest"
@@ -36,7 +45,8 @@ Item {
     autohidden: !!att.root && att.root.autohide && !att.root.dockVisible
       && !(att.root.floatingWatch && att.root.floatingWatch.yieldDock),
     attentionHop: att.root ? att.root.attentionHop : "same",
-    hiddenBounce: att.root ? att.root.hiddenBounce : "wait"
+    hiddenBounce: att.root ? att.root.hiddenBounce : "wait",
+    tileShown: att.tileShown
   })
 
   property real pulse: 1.0
@@ -52,12 +62,19 @@ Item {
 
   // An attention request for the tile: `eventKind` names the event's source,
   // "" none (DockAttention.requests). Requests are queued and folded late
-  // (Qt.callLater): `urgent` can change before the bindings that name the
-  // source (taskFailed, urgentMap) have, and two in one tick must both count.
+  // through a child Timer (not Qt.callLater, which would outlive the tile and
+  // call into a torn-down delegate) because `urgent` can change before the
+  // bindings that name the source (taskFailed, urgentMap) have, and two in
+  // one tick must both count.
   property var queued: []
   function ask(eventKind) {
     att.queued = att.queued.concat([eventKind || ""])
-    Qt.callLater(att.drain)
+    drainLater.restart()
+  }
+  Timer {
+    id: drainLater
+    interval: 0
+    onTriggered: att.drain()
   }
   function drain() {
     var kinds = att.queued
@@ -78,8 +95,9 @@ Item {
     if (att.urgent) att.ask("")
     else att.mode = "rest"
   }
-  // A task that fails is a request of its own, also on a tile already urgent.
-  onTaskFailedChanged: if (att.taskFailed) att.ask("window")
+  // A task that fails is a request of its own, also on a tile already urgent;
+  // watching the record (not just the boolean) makes a repeated error count.
+  onTaskInfoChanged: if (att.taskInfo && att.taskInfo.status === "error") att.ask("window")
   onOneShotsChanged: att.mode = DockAttention.settle(att.mode, att.oneShots)
   Component.onCompleted: att.ask("")
 
@@ -135,6 +153,7 @@ Item {
       att.peekX = att.parent.mapToItem(att.root.contentItemRef, att.iconCenterX, 0).x
   }
   onPeekingChanged: if (att.peeking) att.placePeek()
+  onTileShownChanged: if (att.peeking) att.placePeek()
   Connections {
     target: att.peeking && att.root ? att.root.contentItemRef : null
     function onWidthChanged() { att.placePeek() }
@@ -164,11 +183,11 @@ Item {
     PauseAnimation { duration: att.view.alerting ? 380 : 220 }
   }
 
-  // The peek, in the dock's layer while the setting is on and the tile is
-  // urgent, starting, or landing a peek hop; it shows only while a peek hop
-  // is in the air.
+  // The peek, in the dock's layer only while a visible tile is peeking or
+  // landing a peek hop; it is not kept alive just because the tile is urgent
+  // or needs the dock to rise.
   Loader {
-    active: !!att.root && att.root.hiddenBounce === "peek" && (att.urgent || att.starting || att.peekInAir)
+    active: !!att.root && att.tileShown && (att.peeking || att.peekInAir)
     parent: att.root ? att.root.contentItemRef : null
     sourceComponent: DockAttentionPeek {
       dock: att.root

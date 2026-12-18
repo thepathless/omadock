@@ -8,11 +8,12 @@ import QtQuick
 // and callers skip the dwell, so moving from icon to icon does not make the
 // user wait again.
 //
-// Handoff: when another tooltip comes alive (the count goes up) while this
-// one is no longer wanted, this one yields at once instead of holding and
-// fading. Two window previews are large enough to overlap, and the old one
-// lingering under the new one read as a ghost. Leaving the dock for nothing
-// keeps the hold and the fade.
+// Handoff: whenever a tooltip becomes wanted, the shared claim count goes up
+// and every other alive tooltip that is no longer wanted yields at once
+// instead of holding and fading. Two window previews are large enough to
+// overlap, and the old one lingering under the new one read as a ghost —
+// including when the pointer returns to A before B's handoff has finished.
+// Leaving the dock for nothing keeps the hold and the fade.
 Item {
   id: life
 
@@ -40,18 +41,30 @@ Item {
   height: 0
 
   readonly property bool warm: dockRoot ? dockRoot.tooltipsAlive > 0 : false
+  // Another tooltip is alive beside this one (the handoff case).
+  readonly property bool otherAlive: !!dockRoot && (dockRoot.tooltipsAlive - (life._counted ? 1 : 0)) > 0
 
   onWantChanged: {
     if (life.want) {
       hold.stop()
       release.stop()
       life.yielding = false
-      life.takingOver = life.warm && !life.alive
+      // Warming from another tooltip (or reclaiming after a yield) appears
+      // whole at once; a cold open keeps its fade in.
+      life.takingOver = life.warm
       life.alive = true
       life.level = 1
       life.takingOver = false
+      if (life.dockRoot) life.dockRoot.tooltipClaims++
     } else if (life.alive) {
-      hold.restart()
+      if (life.otherAlive && !life.yielding) {
+        hold.stop()
+        life.yielding = true
+        life.level = 0
+        release.restart()
+      } else if (!life.yielding) {
+        hold.restart()
+      }
     }
   }
 
@@ -61,14 +74,11 @@ Item {
     onTriggered: life.level = 0
   }
 
-  // Another tooltip came alive while this one was held or fading.
-  property int _seenAlive: dockRoot ? dockRoot.tooltipsAlive : 0
+  // Another tooltip became wanted while this one was held or fading.
   Connections {
     target: life.dockRoot
-    function onTooltipsAliveChanged() {
-      var more = life.dockRoot.tooltipsAlive > life._seenAlive
-      life._seenAlive = life.dockRoot.tooltipsAlive
-      if (!more || life.want || !life.alive || life.yielding) return
+    function onTooltipClaimsChanged() {
+      if (life.want || !life.alive || life.yielding) return
       hold.stop()
       life.yielding = true
       life.level = 0

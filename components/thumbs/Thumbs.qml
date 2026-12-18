@@ -7,12 +7,14 @@ import QtQuick
 // and every card stack shares the one store.
 //
 // An entry holds the ItemGrabResult itself, whose url is only good while the
-// result lives. `max` entries, oldest out first: a card-sized image each, so
-// the whole store stays in the low megabytes.
+// result lives. At most 12 entries, oldest out first, each a card-sized 2x
+// still (worst case about 6 MB total instead of an unbounded per-window
+// buffer). `revision` changes on every put so bindings re-read the store.
 QtObject {
   id: thumbs
 
-  readonly property int max: 32
+  readonly property int max: 12
+  property int revision: 0
   property var _byAddress: ({})
   property var _order: []
 
@@ -34,5 +36,6 @@ QtObject {
     thumbs._order.push(address)
     thumbs._byAddress[address] = { url: result.url, result: result, aspect: aspect > 0 ? aspect : 1.6, at: Date.now() }
     while (thumbs._order.length > thumbs.max) delete thumbs._byAddress[thumbs._order.shift()]
+    thumbs.revision++
   }
 }

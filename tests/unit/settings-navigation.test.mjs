@@ -30,6 +30,7 @@ const state = () => ({ showBackground: true, bgFill: "solid", dockOpacity: -1,
   sharedState: { appGrid: { available: true } }, showAppsButton: true,
   iconStyle: "original", iconHoverOriginal: false, showShadow: false,
   blurMode: "system", autohide: false, floatingWatch: { available: false },
+  launchBounce: false, showUrgentHint: false, urgentOnNotification: false,
   showNotificationBadges: false, showTooltips: false, multiMonitor: false,
   labelMode: "off", labelFont: "theme", labelKind: "all", labelBackground: "none" })
 
@@ -44,6 +45,7 @@ test("every conditional target explains its first prerequisite without changing 
     shadowStrength: "showShadow", blur: "blurSystem", blurSize: "blurSystem",
     revealDelay: "autohide", hideDelay: "autohide", revealArea: "autohide", floatingDock: "", badgeStyle: "badges", badgePosition: "badges",
     badgeColor: "badges", tooltipDelay: "tooltips", windowPreviews: "tooltips", minimizedInPreviews: "tooltips",
+    hiddenBounce: "autohide", launchBounceFrom: "launchBounce", urgentBounce: "urgentHint", notificationBounce: "urgentHint",
     perMonitorApps: "multiMonitor", labelFont: "labelMode", labelPlateHeight: "labelMode" }
   for (const [key, prerequisite] of Object.entries(pairs)) {
     const d = S.dependency(key, r)
@@ -72,6 +74,15 @@ test("nested prerequisites advance only after explicit settings changes", () => 
   assert.equal(S.dependency("labelPlateHeight", r).key, "labelBackground")
   r.labelBackground = "plate"
   assert.equal(S.dependency("labelPlateHeight", r), null)
+  r.autohide = true
+  assert.equal(S.dependency("hiddenBounce", r), null)
+  r.launchBounce = true
+  assert.equal(S.dependency("launchBounceFrom", r), null)
+  r.showUrgentHint = true
+  assert.equal(S.dependency("urgentBounce", r), null)
+  assert.equal(S.dependency("notificationBounce", r).key, "urgentOnNotification")
+  r.urgentOnNotification = true
+  assert.equal(S.dependency("notificationBounce", r), null)
 })
 
 test("category declarations and every searchable row remain singular", () => {

@@ -76,7 +76,7 @@ jobs:
       # exists on an Omarchy host — that runs in the release checklist
       # (AGENTS.md "Verification Commands").
       - name: qmllint
-        run: /usr/lib/qt6/bin/qmllint --silent Dock.qml DockHost.qml components/*.qml components/settings/*.qml components/logic/*.qml
+        run: /usr/lib/qt6/bin/qmllint --silent Dock.qml DockHost.qml components/*.qml components/settings/*.qml components/logic/*.qml components/thumbs/*.qml
 
       # The committed .qsb binaries must be exactly what the .frag sources
       # compile to (qsb output is deterministic), so they carry nothing the

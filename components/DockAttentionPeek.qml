@@ -5,8 +5,8 @@ import qs.Commons as Commons
 // The bouncing icon of an autohidden dock's tile, rising over the screen edge
 // as it hops (hiddenBounce: "peek"), the way the macOS Dock shows an app that
 // asks for attention without revealing itself. DockAttention.qml creates it in
-// the dock's layer, outside the card (see-through while hidden) and outside
-// the layer's input mask, so the pointer goes through it.
+// the dock's layer, outside the card and the layer's input mask; only the
+// reveal strip's bottom edge band stays interactive, as it is while hidden.
 Item {
   id: peek
   property var dock: null
@@ -39,7 +39,7 @@ Item {
     outputScale: peek.dock ? peek.dock.outputScale : 1
     contrast: peek.dock ? peek.dock.iconContrast : 0
     strength: peek.dock ? peek.dock.iconStrength : 1
-    dropShadow: true
-    shadowStrength: peek.dock ? Math.max(0.4, peek.dock.shadowStrength) : 0.4
+    dropShadow: peek.dock ? peek.dock.iconShadow : false
+    shadowStrength: peek.dock ? peek.dock.shadowStrength : 0.4
   }
 }

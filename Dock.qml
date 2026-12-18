@@ -17,7 +17,6 @@ import "components"
 import "components/logic"
 Item {
   id: root
-
   // -------------------------------------------------- component references
   readonly property alias dockCardComp: dockCardComp
   readonly property alias dockCard: dockCardComp.dockCard
@@ -430,8 +429,9 @@ Item {
   property var dockModel: ({ pinned: [], running: [] })
   // Height a popup may use above the card: the screen above the dock, less
   // the margin the full-screen layer used to leave (Style.space(36)).
-  // Tooltips currently alive (shown or fading out); see TooltipLife.
+  // Tooltips currently alive (shown or fading out) and claims; see TooltipLife.
   property int tooltipsAlive: 0
+  property int tooltipClaims: 0
   readonly property real popupMaxHeight: Math.max(240,
     (root.dockScreen ? root.dockScreen.height : 1080) - Style.space(36)
     - root.edgeGap - (dockCardComp ? dockCardComp.dockCard.height : 0) - Style.space(16))

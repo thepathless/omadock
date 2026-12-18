@@ -182,6 +182,7 @@ Item {
     starting: item.starting
     keys: [item.appId].concat((item.windowList || []).map(function(w) { return w ? w.address : "" }))
     taskFailed: !!item.taskInfo && item.taskInfo.status === "error"
+    taskInfo: item.taskInfo
     iconSource: iconImg.source
     iconCenterX: item.iconCenterX
   }

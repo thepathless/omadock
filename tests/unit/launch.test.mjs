@@ -95,3 +95,9 @@ test("the watcher process: stops when unwanted, retries only an exit it did not 
   assert.equal(run(["want", "unwant", "want", "unwant", "exited"]), "off")
   assert.equal(M.watchStep("nonsense", "exited"), "off")
 })
+
+test("the launch watcher backs off after quick exits instead of waking every 5 s", () => {
+  const qml = readFileSync(new URL("../../components/DockLaunchWatch.qml", import.meta.url), "utf8")
+  assert.match(qml, /watch\.retries = Math\.min\(6, watch\.retries \+ 1\)/)
+  assert.match(qml, /Math\.min\(60000, 5000 \* Math\.pow\(2, Math\.max\(0, watch\.retries - 1\)\)\)/)
+})

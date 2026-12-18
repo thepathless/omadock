@@ -52,7 +52,7 @@ Column {
   ChoiceRow {
     key: "launchBounceFrom"
     label: "Bounce launches from"
-    hint: "Anywhere also bounces apps opened from the app launcher or another app, not only from the dock. Keybindings that run a command directly are not seen."
+    hint: "Anywhere also bounces apps launched through GIO (for example non-terminal apps from Omarchy's launcher or another app's Open With), not only from the dock. Terminal entries, command keybindings and launches that bypass GIO are not seen."
     available: root ? root.launchBounce : true
     options: [
       { value: "dock", label: "The dock" },
@@ -103,7 +103,7 @@ Column {
   SliderRow {
     key: "attentionSeconds"
     label: "Brief bounce"
-    hint: "How long a Brief attention or notification bounce lasts while the dock is shown."
+    hint: "How long a Brief attention or notification bounce lasts while the dock is shown or peeking over a hidden dock's edge."
     minimum: 2
     maximum: 30
     step: 1
@@ -114,7 +114,7 @@ Column {
   ChoiceRow {
     key: "hiddenBounce"
     label: "Bounce while hidden"
-    hint: "With autohide, Wait bounces when the dock is next shown; Peek shows the bouncing icon over the screen edge."
+    hint: "With autohide, Wait bounces when the dock is next shown; Peek shows the bouncing icon over the screen edge and counts Brief time while it peeks."
     available: root ? root.autohide : true
     options: [
       { value: "wait", label: "Wait" },

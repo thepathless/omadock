@@ -1,4 +1,4 @@
-// Body for tests/live/attention.sh (probe.sh's PROBE_BODY hook): the real dock,
+// Body for the attention live suites (attention.sh, attention-peek.sh, launch-bounce.sh; probe.sh's PROBE_BODY hook): the real dock,
 // plus a recorder that watches one tile's bounce as it plays.
 //
 // The node tests prove DockAttention.js's decisions; this proves the running
@@ -76,6 +76,7 @@
   // `rise` and `centerX`) drawing the watched tile's icon: how far it rose
   // above the bottom edge, and where its centre was.
   property real peekShown: 0
+  property real peekNow: 0
   property real peekCenter: -1
   // A peek that vanished from high over the edge (more than 30 px) rather
   // than landing; and an app whose urgency the recorder ends once its peek
@@ -125,6 +126,7 @@
         if (cur > peekShown) { peekShown = cur; peekCenter = at.x + p.width / 2 }
       }
       if (peekLast > 30 && cur <= 0) peekCuts++
+      peekNow = cur
       peekLast = cur
       if (clearWhenHigh && cur > 30) {
         d.clearUrgentApp(clearWhenHigh, "")
@@ -225,6 +227,7 @@
         eventsSeen = d.urgentEvents
         shownSeen = !!d.dockVisible
         peekShown = 0
+        peekNow = 0
         peekCenter = -1
         peekLast = 0
         peekCuts = 0
@@ -240,7 +243,7 @@
         var c = it ? it.mapToItem(d.contentItemRef, it.iconCenterX, 0).x : -1
         return JSON.stringify({ ok: true, found: !!it && !lost, hops: hops, peak: peak,
           urgent: !!(it && it.urgent), takeoffs: takeoffs, events: events, shows: shows,
-          notifiedHigh: notifiedHigh, peekShown: peekShown,
+          notifiedHigh: notifiedHigh, peekShown: peekShown, peekNow: peekNow,
           peekOffset: peekCenter < 0 ? -1 : Math.abs(peekCenter - c), icon: d.baseIconArt,
           peekCuts: peekCuts, clearedHigh: clearedHigh })
       }

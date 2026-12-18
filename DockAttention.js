@@ -8,7 +8,7 @@
 // a light request bounces once and a critical one until you switch to it.
 // Each source of attention picks one of those, as a setting:
 //
-//   brief  bounce for a while (attentionSeconds of the dock being shown), then only
+//   brief  bounce for a while (attentionSeconds of the dock being shown or peeking), then only
 //          the indicator stays urgent-coloured (the default: an unattended
 //          window must not keep the dock and the compositor redrawing)
 //   once   one hop
@@ -183,8 +183,9 @@ function landed(state, tookOffIn, sameRequest) {
   return cur === "once" && tookOffIn === "once" && sameRequest !== false ? "rest" : cur
 }
 
-// The brief countdown, in ms: it spends only time the dock is shown, so
-// hiding and revealing the dock does not start it over.
+// The brief countdown, in ms: it spends only time the dock is shown (or
+// peeking over the edge of a hidden dock), so hiding and revealing the dock
+// does not start it over.
 function countdownMs(settings) {
   return normalizeSeconds((settings || {}).attentionSeconds) * 1000
 }
@@ -221,6 +222,7 @@ function settle(state, oneShots) {
 // launchBounce (setting), oneShots (motion plan), shown (the dock is showing),
 // surface (its window is on screen: false while a scratchpad hides it),
 // autohidden (hidden by autohide, not yielded or turned off),
+// tileShown (its slot is not hidden by fit overflow/leaving; default true),
 // attentionHop and hiddenBounce (settings).
 //
 //   bounce     the tile hops now
@@ -237,7 +239,7 @@ function view(state, ctx) {
   var surface = c.surface !== false
   var shown = !!c.shown && surface
   // Where a peek can show: the edge of a dock autohide keeps hidden.
-  var peekable = !c.shown && surface && !!c.autohidden && normalizeHidden(c.hiddenBounce) === "peek"
+  var peekable = c.tileShown !== false && !c.shown && surface && !!c.autohidden && normalizeHidden(c.hiddenBounce) === "peek"
   // A launch peeks too, as an opening app rises from a hidden macOS Dock.
   var peek = !!c.oneShots && (alerting || launch) && peekable
   return {
