@@ -2,6 +2,13 @@
 
 All notable changes to `omadock` are documented here and published under [GitHub Releases](https://github.com/thepathless/omadock/releases).
 
+### v4.16.9 — 2026-12-18
+
+Refresh the marketplace preview so the dock stays visible in catalog cards.
+
+- **Marketplace preview re-framed** (`preview.png`, 1600×800) — the old 16:9 desktop capture put the dock at the very bottom, and the catalog card's 175px-high `object-fit: cover` crop at ~2:1 cut it out entirely. The new 2:1 preview centers the real dock and app-group popup in a rounded showcase plate over a softly blurred Ristretto backdrop, so the dock remains in frame across card widths (327–518px at 175px tall) and the detail view.
+- **No runtime changes** — plugin QML, JS, scripts, shaders and settings are unchanged.
+
 ### v4.16.8 — 2026-12-06
 
 Harden `scripts/icon-theme-atomic.sh` against open write descriptors, retain recovery backups on any restore failure, and enforce exact destination renames (marketplace review `#16664` follow-up by `@HANCORE-linux`).
