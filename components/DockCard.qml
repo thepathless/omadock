@@ -448,7 +448,6 @@ Item {
       onHoveredChanged: if (root) root.syncVisibility()
     }
     ThumbWarm { rootRef: cardWrapper.rootRef }
-
     width: cardWrapper.stretch ? cardWrapper.stretch.width : row.implicitWidth + contentLeftInset + contentRightInset
     height: row.implicitHeight + contentTopInset + contentBottomInset
 

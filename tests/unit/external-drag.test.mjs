@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs"
 // the dock stopped autohiding. A drop area that raises the flag on enter must
 // therefore leave that enter accepted; refusing on moves is fine.
 const base = new URL("../../", import.meta.url)
-const files = ["Dock.qml", "components/DockCard.qml"]
+const files = ["Dock.qml", "components/DockRevealStrip.qml", "components/DockCard.qml"]
 
 // The body of every `onEntered:` handler, braces matched.
 function enteredHandlers(source) {
