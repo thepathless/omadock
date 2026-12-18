@@ -7,6 +7,7 @@ import Quickshell.Services.Mpris
 import qs.Commons
 import qs.Ui
 import "../../DockModel.js" as DockModel
+import "../../DockAttention.js" as DockAttention
 
 // Logic extracted from Dock.qml: the Hyprland IPC event routing. Verbatim body; the
 // only change is that timers and processes are reached through the root's refs, as in
@@ -141,15 +142,14 @@ function commitUrgent(root) {
   root.pendingUrgent = {}
   var activeAddr = root.windowAddress(root.hyprToplevelFor(ToplevelManager.activeToplevel))
   var keys = []
-  var map = DockModel.copyMap(root.urgentMap)
   for (var addr in pending) {
     if (!pending[addr] || addr === activeAddr) continue
-    map[addr] = true
     keys.push(addr)
   }
   if (keys.length === 0) return
-  root.urgentMap = map
+  root.urgentMap = DockAttention.markUrgent(root.urgentMap, keys, "window")
   root.urgentEventKeys = keys
+  root.urgentEventKind = "window"
   root.urgentEvents++
   root.modelTimerRef.restart()
 }

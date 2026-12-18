@@ -109,9 +109,9 @@ Item {
     return out
   }
 
-  // Minimized windows live as preview tiles on the dock itself, so hover
-  // surfaces list only what is actually on screen (same as an app's tooltip).
-  readonly property var tooltipWindows: root ? root.visibleWindows(gitem.groupWindows) : []
+  // On-screen windows, then parked ones when minimizedInPreviews is on (same
+  // as an app's tooltip, DockModel.previewWindows).
+  readonly property var tooltipWindows: root ? DockModel.previewWindows(root.visibleWindows(gitem.groupWindows), root.parkedWindows(gitem.groupWindows), root.minimizedInPreviews) : []
 
   readonly property bool hasRunningApps: {
     if (!root) return false

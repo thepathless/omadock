@@ -10,7 +10,7 @@
 | `components/logic/` | Stateless `QtObject` controllers (`root` first argument, no visual/timer/process items). |
 | `components/` & `components/settings/` | QML UI tiles, popups, `LiquidGlassLayer`, `CappedFileView`, and search-indexed Settings panel. |
 | `shaders/` | Fragment shaders (`liquidglass.frag`, `glass.frag`, `gradient.frag`, `grain.frag`, `iconstyle.frag`, `hoverfx.frag`) with deterministic `.qsb` bundles. |
-| `scripts/` | Bounded Python/bash helpers (`icon-index.sh`, `icon-theme.sh`, `list-folder.py`, `list-drives.py`, `eject-drive.py`, `terminal-hosts.py`, `drop-check.py`, `notification-popups.py`, `omadock-task.sh`). |
+| `scripts/` | Bounded Python/bash helpers (`icon-index.sh`, `icon-theme.sh`, `list-folder.py`, `list-drives.py`, `eject-drive.py`, `terminal-hosts.py`, `drop-check.py`, `notification-popups.py`, `omadock-task.sh`, `launch-watch.py`). |
 | `i18n/` | Localization catalogs (`en.json`, `pl.json`), loaded via `components/strings/Tr.qml`. |
 | `tests/` | Node/Python unit gates (`tests/unit/`), static structure/security/i18n/shader checks (`tests/static/`), live probe suites (`tests/live/`), and benchmarks (`tests/bench/`). |
 
@@ -38,7 +38,7 @@ python3 tests/static/i18n-en.py --check
 python3 tests/static/security-grep.py
 python3 tests/static/structure-check.py
 REQUIRE_QSB=1 bash tests/static/shaders-in-sync.sh
-/usr/lib/qt6/bin/qmllint --silent -I /usr/share/omarchy/shell Dock.qml DockHost.qml components/*.qml components/settings/*.qml components/logic/*.qml
+/usr/lib/qt6/bin/qmllint --silent -I /usr/share/omarchy/shell Dock.qml DockHost.qml components/*.qml components/settings/*.qml components/logic/*.qml components/thumbs/*.qml
 
 # Manifest & live smoke checks
 ./tests/manifest-check.sh .
@@ -50,6 +50,9 @@ omarchy plugin validate .
 ./tests/live/teardown.sh
 ./tests/live/label-metrics.sh
 ./tests/live/tasks.sh
+./tests/live/attention.sh
+./tests/live/attention-peek.sh
+./tests/live/launch-bounce.sh
 ./tests/live/interactions.sh
 ./tests/live/settings-navigation.sh
 ```

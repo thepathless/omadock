@@ -49,6 +49,80 @@ Column {
     checked: root ? root.launchBounce : true
     onToggled: root.setOption("launchBounce", !root.launchBounce)
   }
+  ChoiceRow {
+    key: "launchBounceFrom"
+    label: "Bounce launches from"
+    hint: "Anywhere also bounces apps launched through GIO (for example non-terminal apps from Omarchy's launcher or another app's Open With), not only from the dock. Terminal entries, command keybindings and launches that bypass GIO are not seen."
+    available: root ? root.launchBounce : true
+    options: [
+      { value: "dock", label: "The dock" },
+      { value: "anywhere", label: "Anywhere" }
+    ]
+    value: root ? root.launchBounceFrom : "dock"
+    onPicked: function(v) { root.setOption("launchBounceFrom", v) }
+  }
+  ChoiceRow {
+    key: "urgentBounce"
+    label: "Attention bounce"
+    hint: "When a window asks for attention. Once is one hop; Until focused keeps bouncing until you switch to the app."
+    available: root ? root.showUrgentHint : true
+    options: [
+      { value: "brief", label: "Brief" },
+      { value: "once", label: "Once" },
+      { value: "focus", label: "Until focused" },
+      { value: "off", label: "Off" }
+    ]
+    value: root ? root.urgentBounce : "brief"
+    onPicked: function(v) { root.setOption("urgentBounce", v) }
+  }
+  ChoiceRow {
+    key: "notificationBounce"
+    label: "Notification bounce"
+    hint: "When an app sends a notification."
+    available: root ? (root.showUrgentHint && root.urgentOnNotification) : true
+    options: [
+      { value: "brief", label: "Brief" },
+      { value: "once", label: "Once" },
+      { value: "focus", label: "Until focused" },
+      { value: "off", label: "Off" }
+    ]
+    value: root ? root.notificationBounce : "brief"
+    onPicked: function(v) { root.setOption("notificationBounce", v) }
+  }
+  ChoiceRow {
+    key: "attentionHop"
+    label: "Attention hop"
+    hint: "High jumps higher for attention than for a launch, so the two read apart."
+    options: [
+      { value: "same", label: "Same" },
+      { value: "high", label: "High" }
+    ]
+    value: root ? root.attentionHop : "same"
+    onPicked: function(v) { root.setOption("attentionHop", v) }
+  }
+  SliderRow {
+    key: "attentionSeconds"
+    label: "Brief bounce"
+    hint: "How long a Brief attention or notification bounce lasts while the dock is shown or peeking over a hidden dock's edge."
+    minimum: 2
+    maximum: 30
+    step: 1
+    suffix: " s"
+    value: root ? root.attentionSeconds : 10
+    onCommitted: function(v) { root.setOption("attentionSeconds", Math.round(v)) }
+  }
+  ChoiceRow {
+    key: "hiddenBounce"
+    label: "Bounce while hidden"
+    hint: "With autohide, Wait bounces when the dock is next shown; Peek shows the bouncing icon over the screen edge and counts Brief time while it peeks."
+    available: root ? root.autohide : true
+    options: [
+      { value: "wait", label: "Wait" },
+      { value: "peek", label: "Peek" }
+    ]
+    value: root ? root.hiddenBounce : "wait"
+    onPicked: function(v) { root.setOption("hiddenBounce", v) }
+  }
 
   SettingsSection {
     title: Tr.t("settings.effectsTuning", "Advanced shadow, blur & grain")

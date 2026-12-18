@@ -35,7 +35,7 @@ export PATH
 mkdir -p "$WORK/plugin"
 cp -a DockHost.qml Dock.qml ./*.js components scripts i18n shaders assets fonts manifest.json "$WORK/plugin/" \
   || fail "plugin copy"
-cp "$WORK/plugin/scripts/icon-theme.sh" "$WORK/real-icon-theme.sh" || fail "helper copy"
+cp "$WORK/plugin/scripts/icon-theme.sh" "$WORK/plugin/scripts/icon-theme-real.sh" || fail "helper copy"
 cat > "$WORK/plugin/scripts/icon-theme.sh" <<'SH'
 #!/usr/bin/env bash
 if [ "${1:-}" = list ]; then
@@ -53,7 +53,7 @@ if [ "${1:-}" = install ]; then
 fi
 exec bash "$OMADOCK_THEME_REAL" "$@"
 SH
-OMADOCK_THEME_REAL="$WORK/real-icon-theme.sh"
+OMADOCK_THEME_REAL="$WORK/plugin/scripts/icon-theme-real.sh"
 export OMADOCK_THEME_REAL
 
 # probe.sh imports PROBE_ROOT into the generated shell.qml; point it at the

@@ -49,20 +49,18 @@ PROBE_OWNER_MD5="$OWNER_MD5"
 # under test must see the same icon roots as the desktop whose theme it reads
 # from gsettings. Only the icon root - the probe's .icons/default is its own,
 # so an apply never writes the owner's file.
-mkdir -p "$PROBE_DIR/home/.local/share"
-ln -sfn "$HOME/.local/share/icons" "$PROBE_DIR/home/.local/share/icons"
-# A disposable installed theme, present before the panel reads the list and
-# removed later to exercise a stale selection without touching the owner.
-mkdir -p "$PROBE_DIR/home/.local/share/icons/ProbeTheme/apps"
-printf '[Icon Theme]\nName=ProbeTheme\n' > "$PROBE_DIR/home/.local/share/icons/ProbeTheme/index.theme"
-printf '<svg/>' > "$PROBE_DIR/home/.local/share/icons/ProbeTheme/apps/app.svg"
+mkdir -p "$PROBE_DIR/home/.local/share/icons"; for d in "$HOME/.local/share/icons"/*; do [ -e "$d" ] && ln -s "$d" "$PROBE_DIR/home/.local/share/icons/$(basename "$d")"; done
+# Two disposable themes: one to filter/apply, one removed before the stale selection test.
+for t in ProbePick ProbeTheme; do mkdir -p "$PROBE_DIR/home/.local/share/icons/$t/apps"
+  printf '[Icon Theme]\nName=%s\n' "$t" > "$PROBE_DIR/home/.local/share/icons/$t/index.theme"
+  printf '<svg/>' > "$PROBE_DIR/home/.local/share/icons/$t/apps/app.svg"; done
 call() { qs -p "$PROBE_DIR" ipc call omadock-settings-test run "$@"; }
 # Seed dependency cases only in the disposable config before opening the panel.
 python3 - "$(probe_cfg)" <<'PY'
 import json, sys
 p=sys.argv[1]; c=json.load(open(p))
-c.update(showBackground=False, blur="system", labelMode="off", iconStyle="original", showNotificationBadges=False,
-         layout="dock", alignment="center", showTooltips=False)
+c.update(showBackground=False, iconSize=36, blur="system", labelMode="off", iconStyle="original", showNotificationBadges=False,
+         layout="dock", alignment="center", showTooltips=False, presets=[{"id":"preset_probe","name":"Probe Preset","look":{}}])
 # A group row for the keyboard check, on any host: the owner's copy may pin none.
 if not any(g.get("id") == "omadock_probe_group" for g in c.get("appGroups") or []):
     c["appGroups"] = (c.get("appGroups") or []) + [{"id": "omadock_probe_group", "name": "Probe Group",
@@ -144,7 +142,7 @@ done
 # Exercise every indexed target against the actual, laid-out QML tree.
 call targets '' > "$WORK/targets.json"
 mapfile -t targets < <(python3 -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1]))))' "$WORK/targets.json")
-[ "${#targets[@]}" -eq 95 ] || fail "expected 95 search targets, found ${#targets[@]}"
+[ "${#targets[@]}" -eq 102 ] || fail "expected 102 search targets, found ${#targets[@]}"
 for key in "${targets[@]}"; do
   call goto "$key" >/dev/null
   wait_check "$key" target "$key"
@@ -227,18 +225,18 @@ r=json.load(open(sys.argv[1]))
 assert r["iconThemeDropdownOpen"], r
 assert r["themes"]["current"] == r["themes"]["whiteSur"]["value"], r
 PY
-for k in Y A R; do call key-focused settings-icon-theme-dropdown:$k >/dev/null || fail "typing $k"; done
+for k in P R O B E P I C K; do call key-focused settings-icon-theme-dropdown:$k >/dev/null || fail "typing $k"; done
 sleep 0.2
 call read-dropdown settings-icon-theme-dropdown > "$WORK/dd-yar.json"
 python3 - "$WORK/dd-yar.json" <<'PY' || fail "the dropdown filters as you type"
 import json,sys
 d=json.load(open(sys.argv[1]))
 assert d["open"] and d["filtered"], d
-assert "Yaru" in d["filtered"], d
+assert "ProbePick" in d["filtered"], d
 by={o["value"]: o for o in d["options"]}
 for v in d["filtered"]:
   o=by[v]
-  assert "yar" in (v + " " + o["label"] + " " + o["description"]).lower(), o
+  assert "probepick" in (v + " " + o["label"] + " " + o["description"]).lower(), o
 assert len(d["filtered"]) < len(d["options"]), d
 PY
 call key-focused settings-icon-theme-dropdown:Down >/dev/null
@@ -255,10 +253,10 @@ done
 python3 - "$WORK/themes-applied.json" "$before_theme" <<'PY' || fail "dropdown Enter applied the wrong theme"
 import json,sys
 t=json.load(open(sys.argv[1]))["themes"]
-assert t["current"] == "Yaru" and t["current"] != sys.argv[2], (t["current"], sys.argv[2])
-assert t["whiteSur"]["value"] == "Yaru", t["whiteSur"]
+assert t["current"] == "ProbePick" and t["current"] != sys.argv[2], (t["current"], sys.argv[2])
+assert t["whiteSur"]["value"] == "ProbePick", t["whiteSur"]
 PY
-grep -qxF 'set org.gnome.desktop.interface icon-theme Yaru' "$OMADOCK_TEST_GSETTINGS_LOG" \
+grep -qxF 'set org.gnome.desktop.interface icon-theme ProbePick' "$OMADOCK_TEST_GSETTINGS_LOG" \
   || fail "the selection did not go through the existing apply path"
 [ "$("$REAL_GSETTINGS" get org.gnome.desktop.interface icon-theme)" = "$REAL_BEFORE" ] \
   || fail "the probe changed the owner's icon theme"
@@ -292,9 +290,9 @@ python3 - "$WORK/dd-escape.json" "$WORK/themes-escape.json" <<'PY' || fail "Esca
 import json,sys
 d=json.load(open(sys.argv[1])); r=json.load(open(sys.argv[2]))
 assert not d["open"], d
-assert d["value"] == "Yaru" and r["themes"]["current"] == "Yaru", (d["value"], r["themes"]["current"])
+assert d["value"] == "ProbePick" and r["themes"]["current"] == "ProbePick", (d["value"], r["themes"]["current"])
 assert not r["iconThemeDropdownOpen"], r
-assert r["page"] == "appearance" and r["themes"]["current"] == "Yaru", r
+assert r["page"] == "appearance" and r["themes"]["current"] == "ProbePick", r
 PY
 [ "$(wc -l < "$OMADOCK_TEST_GSETTINGS_LOG")" -eq "$count_before" ] || fail "Escape applied an icon theme"
 echo "   icon theme dropdown: opens from the selection, filters, Enter applies, Escape cancels"
@@ -311,7 +309,7 @@ for _ in $(seq 25); do
   sleep 0.2
 done
 sleep 0.3
-for k in P R O B E; do call key-focused settings-icon-theme-dropdown:$k >/dev/null || fail "typing missing theme"; done
+for k in P R O B E T; do call key-focused settings-icon-theme-dropdown:$k >/dev/null || fail "typing missing theme"; done
 sleep 0.2
 call read-dropdown settings-icon-theme-dropdown > "$WORK/dd-removed.json"
 python3 - "$WORK/dd-removed.json" <<'PY' || fail "removed theme was not offered from the stale list"
@@ -337,7 +335,7 @@ done
 python3 - "$WORK/themes-removed.json" <<'PY' || fail "removed theme left stale state"
 import json,sys
 r=json.load(open(sys.argv[1]))
-assert r["themes"]["current"] == "Yaru", r
+assert r["themes"]["current"] == "ProbePick", r
 assert "ProbeTheme" not in r["themes"]["installedIds"], r
 PY
 [ "$(wc -l < "$OMADOCK_TEST_GSETTINGS_LOG")" -eq "$count_before" ] \

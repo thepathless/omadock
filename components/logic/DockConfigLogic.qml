@@ -6,6 +6,8 @@ import "../../Buttons.js" as Buttons
 import "../../DockLabels.js" as DockLabels
 import "../../DockLayout.js" as DockLayout
 import "../../DockMotion.js" as DockMotion
+import "../../DockAttention.js" as DockAttention
+import "../../DockLaunch.js" as DockLaunch
 import "../../DockFloating.js" as DockFloating
 
 // Config and preset logic, extracted from Dock.qml so the root file only
@@ -188,6 +190,7 @@ QtObject {
       ? parsed.appsButtonAction : "menu"
     root.showTooltips = parsed && parsed.showTooltips !== false
     root.showMinimizedTiles = parsed ? parsed.showMinimizedTiles !== false : true
+    root.minimizedInPreviews = parsed ? parsed.minimizedInPreviews === true : false
     root.advancedTooltips = parsed && parsed.advancedTooltips !== false
     root.screenName = parsed && typeof parsed.screen === "string" ? parsed.screen : ""
     root.multiMonitor = parsed ? parsed.multiMonitor === true : false
@@ -209,6 +212,10 @@ QtObject {
     root.animations = DockMotion.normalizeLevel(parsed ? parsed.animations : "full")
     root.showUrgentHint = parsed ? parsed.showUrgentHint !== false : true
     root.urgentOnNotification = parsed ? parsed.urgentOnNotification !== false : true
+    // How attention bounces (urgentBounce, notificationBounce, attentionHop).
+    var attention = DockAttention.readConfig(parsed)
+    for (var ak in attention) root[ak] = attention[ak]
+    root.launchBounceFrom = DockLaunch.normalizeFrom(parsed ? parsed.launchBounceFrom : "")
     root.showNotificationBadges = parsed ? parsed.showNotificationBadges !== false : true
     // Bounded spellings: anything else falls back to the classic badge.
     root.badgeStyle = (parsed && parsed.badgeStyle === "dot") ? "dot" : "count"
@@ -258,6 +265,7 @@ QtObject {
     if (root.sharedState) conf.appsButtonAction = root.sharedState.appGrid.mode
     conf.showTooltips = root.showTooltips
     conf.showMinimizedTiles = root.showMinimizedTiles
+    conf.minimizedInPreviews = root.minimizedInPreviews
     conf.hoverEffect = root.hoverEffect
     delete conf.magnification
     conf.launchBounce = root.launchBounce
@@ -336,6 +344,8 @@ QtObject {
     conf.animations = root.animations
     conf.showUrgentHint = root.showUrgentHint
     conf.urgentOnNotification = root.urgentOnNotification
+    DockAttention.writeConfig(conf, root)
+    conf.launchBounceFrom = DockLaunch.normalizeFrom(root.launchBounceFrom)
     conf.showNotificationBadges = root.showNotificationBadges
     conf.badgeStyle = root.badgeStyle
     conf.badgePosition = root.badgePosition

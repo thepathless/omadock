@@ -14,6 +14,7 @@
   "warnUnsafeRemoval": true,
   "minimizeMode": "active",
   "showMinimizedTiles": true,
+  "minimizedInPreviews": false,
   "opacity": 1.0,
   "shape": "rounded",
   "cornerRadius": -1,
@@ -46,6 +47,12 @@
   "showTooltips": true,
   "advancedTooltips": true,
   "launchBounce": true,
+  "launchBounceFrom": "dock",
+  "urgentBounce": "brief",
+  "notificationBounce": "brief",
+  "attentionHop": "same",
+  "attentionSeconds": 10,
+  "hiddenBounce": "wait",
   "showNotificationBadges": true,
   "badgeStyle": "count",
   "badgePosition": "top-right",
@@ -120,10 +127,16 @@
 | Key | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `minimizeMode` / `showMinimizedTiles` | `string` / `bool` | `"active"` / `true` | Click behavior on focused app (`"active"`, `"all"`, `"off"`) and docked preview tiles for parked windows (`special:minimized`). |
+| `minimizedInPreviews` | `bool` | `false` | An app's (or group's) hover tooltip also lists its parked windows, after the ones on screen; scrolling to one and clicking the icon restores it. Useful with `showMinimizedTiles: false`, where parked windows have no other preview. |
 | `restoreWorkspace` / `restoreSlot` / `keepPointer` | mixed | `"current"` / `false` / `true` | Target workspace on restore, swap-based tiling slot recovery, and cursor-warp suppression. |
 | `showAppsButton` / `appsButtonAction` | `bool` / `string` | `true` / `"menu"` | Omarchy launcher tile visibility and surface: `"menu"`, `"grid"` (Omarchy 4.5+), or `"start"`. |
 | `showTooltips` / `advancedTooltips` / `tooltipDelay` / `wheelStepDelay` | mixed | `true` / `true` / `450` / `150` | Hover tooltip visibility, live screencopy window card stacks, hover dwell, and wheel-cycle throttle. |
 | `launchBounce` / `showUrgentHint` / `urgentOnNotification` | `bool` | `true` | Bounce animation on app launch and urgent alerts. |
+| `launchBounceFrom` | `string` | `"dock"` | Which launches bounce: those started from the dock (`"dock"`), or also apps launched through GIO elsewhere, such as non-terminal apps from Omarchy's launcher or an app's Open With (`"anywhere"`, as on macOS; watches the session bus with `busctl`). Terminal entries, command keybindings and launches that bypass GIO through `uwsm-app` directly are not seen. |
+| `urgentBounce` / `notificationBounce` | `string` | `"brief"` | How an icon bounces when a window asks for attention (Hyprland urgent, a failed task) and when its app sends a notification: `"brief"` (`attentionSeconds` of the dock being shown or peeking over a hidden dock's edge), `"once"` (one hop, like a macOS informational request), `"focus"` (until you switch to the app, like a macOS critical request), or `"off"` (still marked urgent). A window's request outranks a notification's, and a request never shortens one in progress. |
+| `attentionHop` | `string` | `"same"` | `"high"` makes attention hops rise higher than launch hops, as on macOS. |
+| `attentionSeconds` | `int` | `10` | How long a `"brief"` bounce lasts, in seconds of the dock being shown or peeking over a hidden dock's edge (`2–30`). |
+| `hiddenBounce` | `string` | `"wait"` | While autohide keeps the dock hidden, attention bounces when the dock is next shown (`"wait"`), or the bouncing icon peeks over the screen edge without revealing the dock (`"peek"`, as on macOS). With `"peek"` a launch bounce peeks too and the Brief countdown runs while it peeks; `"wait"` does not replay a launch. |
 | `showNotificationBadges` / `badgeStyle` / `badgePosition` / `badgeColor` | mixed | `true` / `"count"` / `"top-right"` / `"accent"` | Sticky notification counter/dot (`"accent"`, `"urgent"`, `"neutral"`), cleared on focus. |
 | `urgentSound` / `urgentSoundName` | `bool` / `string` | `true` / `"bell"` | XDG sound theme alert playback (respects Do Not Disturb). |
 | `pinnedFolders` / `appGroups` / `showRemovableDrives` / `warnUnsafeRemoval` | mixed | `[Downloads]` / `[]` / `true` / `true` | Folder stack pins, icon collections, USB drive icons, and unmounted-removal warnings.

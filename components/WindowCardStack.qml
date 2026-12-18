@@ -6,6 +6,7 @@ import qs.Commons as Commons
 import qs.Ui
 import "../DockOutput.js" as DockOutput
 import "../DockLabels.js" as DockLabels
+import "thumbs"
 
 // Still thumbnails of an app's windows, stacked like cards: the front card
 // shows windows[frontIndex], up to two more peek out above it, and changing
@@ -102,8 +103,29 @@ Item {
         height: width
         sourceSize: Qt.size(width * 2, height * 2)
         source: stack.fallbackIcon
-        visible: !(capture.item && capture.item.hasContent)
+        visible: !(capture.item && capture.item.hasContent) && !cached.shown
         opacity: 0.6
+      }
+
+      // The still this window showed last time (Thumbs), under the fresh
+      // capture until that one has faded in over it.
+      Image {
+        id: cached
+        anchors.centerIn: parent
+        readonly property var entry: {
+          if (Thumbs.revision < 0) return null
+          return (card.reached && card.win) ? Thumbs.get(card.win.address) : null
+        }
+        readonly property real frameW: Math.max(1, stack.frameWidth - 2)
+        readonly property real frameH: Math.max(1, stack.frameHeight - 2)
+        readonly property real aspect: entry ? entry.aspect : 1.6
+        readonly property bool shown: !!entry && status === Image.Ready
+        width: aspect >= frameW / frameH ? frameW : frameH * aspect
+        height: width / aspect
+        source: entry ? entry.url : ""
+        cache: false
+        asynchronous: false
+        visible: !!entry && !(capture.item && capture.item.settled)
       }
 
       Loader {
@@ -125,8 +147,28 @@ Item {
           live: true
           captureSource: (card.win && stack.root) ? stack.root.liveToplevelForAddress(card.win.address) : null
           onCaptureSourceChanged: live = true
-          onHasContentChanged: if (hasContent) live = false
+          onHasContentChanged: if (hasContent) { live = false; keep.restart() }
           onStopped: captureSource = null
+
+          // The frame fades in over the cached still (or the icon) rather
+          // than popping; `settled` lets the still go once it is covered.
+          id: shot
+          opacity: hasContent ? 1 : 0
+          readonly property bool settled: hasContent && opacity === 1
+          Behavior on opacity { NumberAnimation { duration: (stack.motion ? stack.motion.fast : 0); easing.type: Easing.OutCubic } }
+
+          // Keep a card-sized still of this frame for the next time.
+          Timer {
+            id: keep
+            interval: 32
+            onTriggered: {
+              if (!shot.hasContent || !card.win || shot.width < 2 || shot.height < 2) return
+              var address = card.win.address
+              var aspect = shot.aspect
+              shot.grabToImage(function(result) { Thumbs.put(address, result, aspect) },
+                Qt.size(Math.round(shot.width * 2), Math.round(shot.height * 2)))
+            }
+          }
         }
       }
 

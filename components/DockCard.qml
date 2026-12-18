@@ -264,6 +264,7 @@ Item {
           root.previewDraggedFolder(drag.urls)
         }
         folderDrop.track(drag)
+        drag.accepted = true // a refused enter never gets exited: externalDragOver would stick
       }
       onPositionChanged: function(drag) { folderDrop.track(drag) }
       onExited: {
@@ -446,7 +447,7 @@ Item {
       margin: root ? root.artRise + Style.space(4) : 0
       onHoveredChanged: if (root) root.syncVisibility()
     }
-
+    ThumbWarm { rootRef: cardWrapper.rootRef }
     width: cardWrapper.stretch ? cardWrapper.stretch.width : row.implicitWidth + contentLeftInset + contentRightInset
     height: row.implicitHeight + contentTopInset + contentBottomInset
 

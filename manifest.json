@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "omadock",
-  "name": "Dock (OmaDock)",
-  "version": "4.16.9",
+  "name": "OmaDock",
+  "version": "4.17.0",
   "author": "thepathless",
   "license": "MIT",
   "description": "Dock for Omarchy — clean, modern, high-performance application dock with zero-CPU autohide, tiling window adaptation, and deep customization",
