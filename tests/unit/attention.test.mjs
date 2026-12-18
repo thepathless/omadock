@@ -16,10 +16,10 @@ const ctx = (over) => Object.assign({ launching: false, urgent: true, launchBoun
 // Defaults and the save/load round trip are owned by preset-transitions.test.mjs,
 // through the real DockConfigLogic.
 test("settings ignore case and reject unknown values", () => {
-  assert.deepEqual(plain(M.readConfig({ urgentBounce: "Focus", notificationBounce: "once", attentionHop: "HIGH", attentionSeconds: 5 })),
-    { urgentBounce: "focus", notificationBounce: "once", attentionHop: "high", attentionSeconds: 5 })
-  assert.deepEqual(plain(M.readConfig({ urgentBounce: "forever", notificationBounce: 3, attentionHop: true, attentionSeconds: "5" })),
-    { urgentBounce: "brief", notificationBounce: "brief", attentionHop: "same", attentionSeconds: 10 })
+  assert.deepEqual(plain(M.readConfig({ urgentBounce: "Focus", notificationBounce: "once", attentionHop: "HIGH", attentionSeconds: 5, hiddenBounce: "Peek" })),
+    { urgentBounce: "focus", notificationBounce: "once", attentionHop: "high", attentionSeconds: 5, hiddenBounce: "peek" })
+  assert.deepEqual(plain(M.readConfig({ urgentBounce: "forever", notificationBounce: 3, attentionHop: true, attentionSeconds: "5", hiddenBounce: "reveal" })),
+    { urgentBounce: "brief", notificationBounce: "brief", attentionHop: "same", attentionSeconds: 10, hiddenBounce: "wait" })
 })
 
 test("a brief bounce lasts whole seconds from 2 to 30", () => {
@@ -139,7 +139,7 @@ test("a request never shortens one in progress, but can lengthen it", () => {
 
 test("off: the icon stays marked but does not bounce", () => {
   assert.deepEqual(plain(M.request("rest", "off")), { state: "rest", restartCalm: false })
-  assert.deepEqual(plain(M.view("rest", ctx())), { bounce: false, alerting: false, hop: 1, pulse: false, countdown: false })
+  assert.deepEqual(plain(M.view("rest", ctx())), { bounce: false, peek: false, peekable: false, alerting: false, hop: 1, pulse: false, countdown: false })
 })
 
 test("an autohidden dock holds the request until it is shown", () => {
@@ -150,7 +150,9 @@ test("an autohidden dock holds the request until it is shown", () => {
 
 test("a dock whose window a scratchpad hides counts as hidden", () => {
   assert.deepEqual(plain(M.view("brief", ctx({ surface: false }))),
-    { bounce: false, alerting: true, hop: 1, pulse: false, countdown: false })
+    { bounce: false, peek: false, peekable: false, alerting: true, hop: 1, pulse: false, countdown: false })
+  // Nor does it peek: the scratchpad covers the edge too.
+  assert.equal(M.view("brief", ctx({ surface: false, shown: false, autohidden: true, hiddenBounce: "peek" })).peek, false)
 })
 
 test("without one-shot motion (Reduced, Off) nothing bounces, and a hop owed is dropped", () => {
@@ -166,9 +168,9 @@ test("without one-shot motion (Reduced, Off) nothing bounces, and a hop owed is 
 
 test("a launch bounces while the app starts; with launch bounce off it only pulses", () => {
   const on = M.view("rest", ctx({ urgent: false, launching: true }))
-  assert.deepEqual(plain(on), { bounce: true, alerting: false, hop: 1, pulse: true, countdown: false })
+  assert.deepEqual(plain(on), { bounce: true, peek: false, peekable: false, alerting: false, hop: 1, pulse: true, countdown: false })
   const off = M.view("rest", ctx({ urgent: false, launching: true, launchBounce: false }))
-  assert.deepEqual(plain(off), { bounce: false, alerting: false, hop: 1, pulse: true, countdown: false })
+  assert.deepEqual(plain(off), { bounce: false, peek: false, peekable: false, alerting: false, hop: 1, pulse: true, countdown: false })
 })
 
 test("a request whose urgency ended does not bounce", () => {
@@ -180,4 +182,37 @@ test("the high hop is for attention only", () => {
   assert.equal(M.view("rest", ctx({ urgent: false, launching: true, attentionHop: "high" })).hop, 1)
   // Attention during a launch takes the attention hop.
   assert.equal(M.view("focus", ctx({ launching: true, attentionHop: "high" })).hop, 1.75)
+})
+
+test("peek: attention shows over the edge of an autohidden dock, and its countdown runs", () => {
+  const v = M.view("brief", ctx({ shown: false, autohidden: true, hiddenBounce: "peek" }))
+  assert.deepEqual(plain(v), { bounce: true, peek: true, peekable: true, alerting: true, hop: 1, pulse: false, countdown: true })
+  // Shown again, the tile bounces in the dock instead.
+  assert.equal(M.view("brief", ctx({ shown: true, autohidden: false, hiddenBounce: "peek" })).peek, false)
+})
+
+test("peek: a launch peeks too; with wait, a launch on a hidden dock does not bounce", () => {
+  const launch = { urgent: false, launching: true, shown: false, autohidden: true }
+  assert.deepEqual(plain(M.view("rest", ctx({ ...launch, hiddenBounce: "peek" }))),
+    { bounce: true, peek: true, peekable: true, alerting: false, hop: 1, pulse: false, countdown: false })
+  assert.equal(M.view("rest", ctx({ ...launch, hiddenBounce: "wait" })).bounce, false)
+  assert.equal(M.view("rest", ctx({ ...launch, launchBounce: false, hiddenBounce: "peek" })).bounce, false)
+})
+
+test("a hop that took off as a peek can land as one while the edge still shows it", () => {
+  // The app gained its window (no launch now), or the countdown ended: no
+  // new peek, but the edge is still where the one in the air lands.
+  const hidden = { urgent: false, launching: false, shown: false, autohidden: true, hiddenBounce: "peek" }
+  const v = M.view("rest", ctx(hidden))
+  assert.equal(v.peek, false)
+  assert.equal(v.peekable, true)
+  // Shown, or covered by a scratchpad: the edge no longer shows a peek.
+  assert.equal(M.view("rest", ctx({ ...hidden, shown: true, autohidden: false })).peekable, false)
+  assert.equal(M.view("rest", ctx({ ...hidden, surface: false })).peekable, false)
+})
+
+test("peek: never for a dock hidden for another reason, or without one-shot motion", () => {
+  assert.equal(M.view("focus", ctx({ shown: false, autohidden: false, hiddenBounce: "peek" })).bounce, false)
+  assert.equal(M.view("focus", ctx({ shown: false, autohidden: true, hiddenBounce: "peek", oneShots: false })).bounce, false)
+  assert.equal(M.view("focus", ctx({ shown: false, autohidden: true, hiddenBounce: "wait" })).bounce, false)
 })

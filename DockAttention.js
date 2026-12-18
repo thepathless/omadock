@@ -15,6 +15,10 @@
 //   focus  until the app is focused or the urgency ends
 //   off    no bounce; the icon is still marked urgent
 //
+// While autohide keeps the dock hidden, attention waits for the dock to be
+// shown ("wait", the default) or, as on macOS, the icon peeks over the screen
+// edge as it bounces ("peek"). A launch peeks the same way.
+//
 // Sources: "window" (Hyprland's urgent event, a task that failed) and
 // "notification" (an app's notification). urgentMap values carry the source,
 // so a tile created later, or one urgent from both, still knows which policy
@@ -35,6 +39,7 @@ var RANK = { rest: 0, off: 0, once: 1, brief: 2, focus: 3 }
 var HOPS = ["same", "high"]
 // How long "brief" bounces, in seconds of the dock being shown.
 var SECONDS = { min: 2, max: 30, fallback: 10 }
+var HIDDEN = ["wait", "peek"]
 // How much higher an attention hop rises than a launch hop ("high").
 var HIGH_HOP = 1.75
 
@@ -53,6 +58,11 @@ function normalizeHop(v) {
   return HOPS.indexOf(s) >= 0 ? s : "same"
 }
 
+function normalizeHidden(v) {
+  var s = String(v === undefined || v === null ? "" : v).toLowerCase()
+  return HIDDEN.indexOf(s) >= 0 ? s : "wait"
+}
+
 // The settings this module owns, read and written like DockLabels' label
 // config: absent or unknown values fall back to the defaults.
 function readConfig(parsed) {
@@ -61,7 +71,8 @@ function readConfig(parsed) {
     urgentBounce: normalizePolicy(p.urgentBounce),
     notificationBounce: normalizePolicy(p.notificationBounce),
     attentionHop: normalizeHop(p.attentionHop),
-    attentionSeconds: normalizeSeconds(p.attentionSeconds)
+    attentionSeconds: normalizeSeconds(p.attentionSeconds),
+    hiddenBounce: normalizeHidden(p.hiddenBounce)
   }
 }
 
@@ -70,6 +81,7 @@ function writeConfig(conf, src) {
   conf.notificationBounce = normalizePolicy(src.notificationBounce)
   conf.attentionHop = normalizeHop(src.attentionHop)
   conf.attentionSeconds = normalizeSeconds(src.attentionSeconds)
+  conf.hiddenBounce = normalizeHidden(src.hiddenBounce)
   return conf
 }
 
@@ -208,9 +220,12 @@ function settle(state, oneShots) {
 // ctx: launching, urgent (the tile is marked urgent and not in front),
 // launchBounce (setting), oneShots (motion plan), shown (the dock is showing),
 // surface (its window is on screen: false while a scratchpad hides it),
-// attentionHop (setting).
+// autohidden (hidden by autohide, not yielded or turned off),
+// attentionHop and hiddenBounce (settings).
 //
 //   bounce     the tile hops now
+//   peek       ... and its icon shows over the edge of the hidden dock
+//   peekable   a peek can show here (a hop that took off as one lands there)
 //   alerting   the hop is for attention (it pauses longer between hops)
 //   hop        height of the hop, as a multiple of the launch hop
 //   pulse      the indicator breathes (a launch or attention, on screen)
@@ -219,12 +234,19 @@ function view(state, ctx) {
   var c = ctx || {}
   var alerting = !!c.urgent && (state === "once" || state === "brief" || state === "focus")
   var launch = !!c.launching && !!c.launchBounce
-  var shown = !!c.shown && c.surface !== false
+  var surface = c.surface !== false
+  var shown = !!c.shown && surface
+  // Where a peek can show: the edge of a dock autohide keeps hidden.
+  var peekable = !c.shown && surface && !!c.autohidden && normalizeHidden(c.hiddenBounce) === "peek"
+  // A launch peeks too, as an opening app rises from a hidden macOS Dock.
+  var peek = !!c.oneShots && (alerting || launch) && peekable
   return {
-    bounce: !!c.oneShots && shown && (alerting || launch),
+    bounce: (!!c.oneShots && shown && (alerting || launch)) || peek,
+    peek: peek,
+    peekable: peekable,
     alerting: alerting,
     hop: alerting && normalizeHop(c.attentionHop) === "high" ? HIGH_HOP : 1,
     pulse: !!c.oneShots && shown && (!!c.launching || alerting),
-    countdown: state === "brief" && alerting && shown
+    countdown: state === "brief" && alerting && (shown || peek)
   }
 }

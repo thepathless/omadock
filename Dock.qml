@@ -880,6 +880,7 @@ Item {
   property string notificationBounce: "brief"  // brief | once | focus | off
   property string attentionHop: "same"         // same | high
   property int attentionSeconds: 10            // how long "brief" bounces
+  property string hiddenBounce: "wait"         // wait | peek (autohidden dock)
   // ---- name labels beside the icons (DockLabelLogic, DockLabels.js)
   property string labelMode: "off"        // off | always | hover
   property string labelKind: "all"        // all | apps | groups | folders
@@ -2166,7 +2167,6 @@ Item {
       height: 0
     }
 
-    // Bottom edge reveal strip — thin edge trigger with zero click-swallowing
     DockRevealStrip {
       id: revealStrip
       rootRef: root

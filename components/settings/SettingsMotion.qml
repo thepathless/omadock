@@ -99,6 +99,18 @@ Column {
     value: root ? root.attentionSeconds : 10
     onCommitted: function(v) { root.setOption("attentionSeconds", Math.round(v)) }
   }
+  ChoiceRow {
+    key: "hiddenBounce"
+    label: "Bounce while hidden"
+    hint: "With autohide, Wait bounces when the dock is next shown; Peek shows the bouncing icon over the screen edge."
+    available: root ? root.autohide : true
+    options: [
+      { value: "wait", label: "Wait" },
+      { value: "peek", label: "Peek" }
+    ]
+    value: root ? root.hiddenBounce : "wait"
+    onPicked: function(v) { root.setOption("hiddenBounce", v) }
+  }
 
   SettingsSection {
     title: Tr.t("settings.effectsTuning", "Advanced shadow, blur & grain")
