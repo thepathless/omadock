@@ -188,6 +188,7 @@ QtObject {
     root.showAppsButton = parsed && parsed.showAppsButton !== false
     if (root.sharedState) root.sharedState.appGrid.mode = (parsed && (parsed.appsButtonAction === "grid" || parsed.appsButtonAction === "start"))
       ? parsed.appsButtonAction : "menu"
+    applyMenuCommand(root, parsed)
     root.showTooltips = parsed && parsed.showTooltips !== false
     root.showMinimizedTiles = parsed ? parsed.showMinimizedTiles !== false : true
     root.minimizedInPreviews = parsed ? parsed.minimizedInPreviews === true : false
@@ -250,6 +251,23 @@ QtObject {
     }
   }
 
+  // The command the menu fallback runs: "appsMenuCommand" in omadock.json is an
+  // argv array replacing Omarchy's menu (e.g. a Spotlight or rofi launcher).
+  // Anything else falls back to `omarchy-menu toggle root`, as before.
+  function applyMenuCommand(root, parsed) {
+    var fallback = ["omarchy-menu", "toggle", "root"]
+    var command = parsed && parsed.appsMenuCommand
+    var ok = Array.isArray(command) && command.length > 0 && command.length <= 16
+    if (ok) {
+      for (var i = 0; i < command.length; i++) {
+        if (typeof command[i] !== "string" || command[i].length > 512) { ok = false; break }
+      }
+    }
+    if (root.sharedState && root.sharedState.appGrid) {
+      root.sharedState.appGrid.menuCommand = ok ? command.slice() : fallback
+    }
+  }
+
   // Reads no file, so bindings can use the current configuration.
   function buildConfig(root, base) {
     var conf = base && typeof base === "object" && !Array.isArray(base) ? base : {}
@@ -263,6 +281,16 @@ QtObject {
     conf.intelligentAutohide = root.intelligentAutohide
     conf.showAppsButton = root.showAppsButton
     if (root.sharedState) conf.appsButtonAction = root.sharedState.appGrid.mode
+    if (root.sharedState && root.sharedState.appGrid) {
+      var menuCommand = root.sharedState.appGrid.menuCommand
+      if (Array.isArray(menuCommand) && menuCommand.length &&
+          !(menuCommand.length === 3 && menuCommand[0] === "omarchy-menu" &&
+            menuCommand[1] === "toggle" && menuCommand[2] === "root")) {
+        conf.appsMenuCommand = menuCommand.slice()
+      } else {
+        delete conf.appsMenuCommand
+      }
+    }
     conf.showTooltips = root.showTooltips
     conf.showMinimizedTiles = root.showMinimizedTiles
     conf.minimizedInPreviews = root.minimizedInPreviews
