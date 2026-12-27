@@ -22,6 +22,9 @@ Item {
   // Set from omadock.json (or a shipped preset's setup) by DockConfigLogic:
   // "menu" | "grid" | "start".
   property string mode: "menu"
+  // The command the menu fallback runs: omadock.json "appsMenuCommand"
+  // replaces Omarchy's menu with any launcher (an argv array).
+  property var menuCommand: ["omarchy-menu", "toggle", "root"]
 
   property bool available: false
   // A load that failed (Omarchy changed the files) falls back to the menu.
@@ -34,6 +37,10 @@ Item {
   readonly property string gridPath: gridHost.omarchyPath + "/shell/plugins/dock/AppGrid.qml"
   readonly property string libraryPath: gridHost.omarchyPath + "/shell/services/AppLibrary.qml"
 
+  function runMenu() {
+    Quickshell.execDetached(gridHost.menuCommand)
+  }
+
   function openLauncher() {
     // The anchored Start panel is the dock's own window, so it needs no
     // Omarchy files; the button's second press closes it again.
@@ -42,7 +49,7 @@ Item {
       if (d && d.appsMenuHost) { d.appsMenuHost.toggle(); return }
     }
     if (gridHost.mode !== "grid") {
-      Quickshell.execDetached(["omarchy-menu", "toggle", "root"])
+      gridHost.runMenu()
     } else {
       gridHost.openGrid()
     }
@@ -52,7 +59,7 @@ Item {
   // button's menu/start preference. Older Omarchy keeps the menu fallback.
   function openGrid() {
     if (!gridHost.available || gridHost.failed) {
-      Quickshell.execDetached(["omarchy-menu", "toggle", "root"])
+      gridHost.runMenu()
     } else if (gridLoader.item) {
       gridHost.syncIconIndex()
       gridHost.syncGridGlass()
@@ -66,7 +73,7 @@ Item {
   function loadFailed(what) {
     console.warn("[omadock] Omarchy's app grid did not load (" + what + "); the apps button opens the menu")
     gridHost.failed = true
-    if (gridHost.pendingOpen) Quickshell.execDetached(["omarchy-menu", "toggle", "root"])
+    if (gridHost.pendingOpen) gridHost.runMenu()
     gridHost.pendingOpen = false
   }
 

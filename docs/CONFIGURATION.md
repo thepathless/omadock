@@ -44,6 +44,7 @@
   "keepPointer": true,
   "showAppsButton": true,
   "appsButtonAction": "menu",
+  "appsMenuCommand": ["omarchy-menu", "toggle", "root"],
   "showTooltips": true,
   "advancedTooltips": true,
   "launchBounce": true,
@@ -130,6 +131,7 @@
 | `minimizedInPreviews` | `bool` | `false` | An app's (or group's) hover tooltip also lists its parked windows, after the ones on screen; scrolling to one and clicking the icon restores it. Useful with `showMinimizedTiles: false`, where parked windows have no other preview. |
 | `restoreWorkspace` / `restoreSlot` / `keepPointer` | mixed | `"current"` / `false` / `true` | Target workspace on restore, swap-based tiling slot recovery, and cursor-warp suppression. |
 | `showAppsButton` / `appsButtonAction` | `bool` / `string` | `true` / `"menu"` | Omarchy launcher tile visibility and surface: `"menu"`, `"grid"` (Omarchy 4.5+), or `"start"`. |
+| `appsMenuCommand` | `string[]` | `["omarchy-menu", "toggle", "root"]` | Command run when the apps button or a missing app grid falls back to the desktop menu. An argv array (no shell), e.g. `["omarchy-shell", "shell", "toggle", "io.github.maajix.spotlight", "{}"]` or `["rofi", "-show", "drun"]`; invalid values fall back to Omarchy's menu. |
 | `showTooltips` / `advancedTooltips` / `tooltipDelay` / `wheelStepDelay` | mixed | `true` / `true` / `450` / `150` | Hover tooltip visibility, live screencopy window card stacks, hover dwell, and wheel-cycle throttle. |
 | `launchBounce` / `showUrgentHint` / `urgentOnNotification` | `bool` | `true` | Bounce animation on app launch and urgent alerts. |
 | `launchBounceFrom` | `string` | `"dock"` | Which launches bounce: those started from the dock (`"dock"`), or also apps launched through GIO elsewhere, such as non-terminal apps from Omarchy's launcher or an app's Open With (`"anywhere"`, as on macOS; watches the session bus with `busctl`). Terminal entries, command keybindings and launches that bypass GIO through `uwsm-app` directly are not seen. |
