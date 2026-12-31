@@ -132,27 +132,38 @@ Item {
         id: capture
         anchors.centerIn: parent
         active: card.reached && !!card.win && stack.canCapture
-        sourceComponent: ScreencopyView {
-          constraintSize: Qt.size(Math.max(1, stack.frameWidth - 2), Math.max(1, stack.frameHeight - 2))
+        // A StillFrame: the card can go while its still is being taken.
+        sourceComponent: StillFrame {
+          id: shot
+          readonly property alias hasContent: view.hasContent
+          readonly property alias live: view.live
+          readonly property size constraintSize: Qt.size(Math.max(1, stack.frameWidth - 2), Math.max(1, stack.frameHeight - 2))
           // A plain QQuickItem has no implicit size, so the capture was sized
           // to the card's frame (implicitWidth stays 0) and every window took
           // the card's shape: a square window came out wide. Fit sourceSize
           // inside the frame and keep the window's own shape; the bars left
           // over show the card, as a preview letterbox should.
           readonly property real frameAspect: constraintSize.width / Math.max(1, constraintSize.height)
-          readonly property real aspect: (sourceSize.width > 0 && sourceSize.height > 0)
-            ? sourceSize.width / sourceSize.height : frameAspect
+          readonly property real aspect: (view.sourceSize.width > 0 && view.sourceSize.height > 0)
+            ? view.sourceSize.width / view.sourceSize.height : frameAspect
           width: aspect >= frameAspect ? constraintSize.width : constraintSize.height * aspect
           height: width / aspect
-          live: true
-          captureSource: (card.win && stack.root) ? stack.root.liveToplevelForAddress(card.win.address) : null
-          onCaptureSourceChanged: live = true
-          onHasContentChanged: if (hasContent) { live = false; keep.restart() }
-          onStopped: captureSource = null
+
+          ScreencopyView {
+            id: view
+            parent: shot.stage
+            width: shot.width
+            height: shot.height
+            constraintSize: shot.constraintSize
+            live: true
+            captureSource: (card.win && stack.root) ? stack.root.liveToplevelForAddress(card.win.address) : null
+            onCaptureSourceChanged: live = true
+            onHasContentChanged: if (hasContent) { live = false; keep.restart() }
+            onStopped: captureSource = null
+          }
 
           // The frame fades in over the cached still (or the icon) rather
           // than popping; `settled` lets the still go once it is covered.
-          id: shot
           opacity: hasContent ? 1 : 0
           readonly property bool settled: hasContent && opacity === 1
           Behavior on opacity { NumberAnimation { duration: (stack.motion ? stack.motion.fast : 0); easing.type: Easing.OutCubic } }
@@ -163,10 +174,7 @@ Item {
             interval: 32
             onTriggered: {
               if (!shot.hasContent || !card.win || shot.width < 2 || shot.height < 2) return
-              var address = card.win.address
-              var aspect = shot.aspect
-              shot.grabToImage(function(result) { Thumbs.put(address, result, aspect) },
-                Qt.size(Math.round(shot.width * 2), Math.round(shot.height * 2)))
+              shot.keep(card.win.address, shot.aspect)
             }
           }
         }

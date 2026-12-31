@@ -109,9 +109,7 @@ Item {
     onTriggered: if (warm.grabbing !== "" && warm.current === warm.grabbing) warm.next()
   }
 
-  function store(address, result, aspect) {
-    if (!warm.active) return
-    Thumbs.put(address, result, aspect)
+  function stored(address) {
     if (warm.current !== address) return
     warm.grabbing = ""
     finishGuard.stop()
@@ -120,30 +118,36 @@ Item {
 
   Loader {
     active: warm.current !== "" && warm.active
-    sourceComponent: ScreencopyView {
+    // A StillFrame: the queue may move on, or stop, while a still is taken.
+    sourceComponent: StillFrame {
       id: shot
       readonly property string address: warm.current
-      readonly property real aspect: (sourceSize.width > 0 && sourceSize.height > 0)
-        ? sourceSize.width / sourceSize.height : warm.frameW / warm.frameH
-      constraintSize: Qt.size(warm.frameW, warm.frameH)
+      readonly property real aspect: (view.sourceSize.width > 0 && view.sourceSize.height > 0)
+        ? view.sourceSize.width / view.sourceSize.height : warm.frameW / warm.frameH
       width: aspect >= warm.frameW / warm.frameH ? warm.frameW : warm.frameH * aspect
       height: width / aspect
-      live: true
-      captureSource: warm.root ? warm.root.liveToplevelForAddress(shot.address) : null
-      onHasContentChanged: if (hasContent) { live = false; guard.stop(); keep.restart() }
-      onStopped: captureSource = null
+
+      ScreencopyView {
+        id: view
+        parent: shot.stage
+        width: shot.width
+        height: shot.height
+        constraintSize: Qt.size(warm.frameW, warm.frameH)
+        live: true
+        captureSource: warm.root ? warm.root.liveToplevelForAddress(shot.address) : null
+        onHasContentChanged: if (hasContent) { live = false; guard.stop(); keep.restart() }
+        onStopped: captureSource = null
+      }
 
       Timer {
         id: keep
         interval: 32
         onTriggered: {
           var address = shot.address
-          var aspect = shot.aspect
-          if (!shot.hasContent || shot.width < 2 || shot.height < 2) { warm.next(); return }
+          if (!view.hasContent || shot.width < 2 || shot.height < 2) { warm.next(); return }
           warm.grabbing = address
           finishGuard.restart()
-          shot.grabToImage(function(result) { warm.store(address, result, aspect) },
-            Qt.size(Math.round(shot.width * 2), Math.round(shot.height * 2)))
+          shot.keep(address, shot.aspect, function() { warm.stored(address) })
         }
       }
     }

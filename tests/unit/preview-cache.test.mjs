@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { readFileSync, readdirSync } from "node:fs"
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8")
 
@@ -27,4 +27,24 @@ test("preview stills are bounded, revision-bound and cancelled when hover ends",
   assert.match(warm, /model\.grouped \|\| \[\]\)/)
   assert.match(warm, /guard\.stop\(\); keep\.restart\(\)/)
   assert.match(warm, /finishGuard\.restart\(\)/)
+})
+
+// Qt 6.12 parents a pending grab to the grabbed item, so grabbing an item that
+// a preview owns crashes the shell when the preview closes mid-grab.
+test("stills are grabbed only from stages the Thumbs singleton owns", () => {
+  const dirs = ["", "components/", "components/logic/", "components/settings/", "components/strings/", "components/thumbs/"]
+  const callers = dirs.flatMap((dir) => readdirSync(new URL(`../../${dir}`, import.meta.url))
+    .filter((name) => name.endsWith(".qml"))
+    .map((name) => dir + name)
+    .filter((path) => /\.grabToImage\(function/.test(read(path))))
+  assert.deepEqual(callers, ["components/thumbs/Thumbs.qml"])
+
+  const thumbs = read("components/thumbs/Thumbs.qml")
+  assert.match(thumbs, /_stage\.createObject\(thumbs\._attic\)/)
+  assert.match(thumbs, /stage\.grabToImage\(/)
+  for (const path of ["components/WindowCardStack.qml", "components/ThumbWarm.qml"]) {
+    const src = read(path)
+    assert.match(src, /sourceComponent: StillFrame \{/)
+    assert.match(src, /parent: shot\.stage/)
+  }
 })
